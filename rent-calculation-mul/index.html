@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>融资租赁租金批量测算</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 12px; background: #f5f6fa; color: #222; font-size: 14px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .row > label { flex: 0 0 130px; font-size: 14px; font-weight: 600; color: #555; text-align: right; }
+
+  input[type="file"] { margin: 0 12px; }
+
+  .btn-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; }
+  .btn-row button { padding: 10px 16px; font-size: 14px; border: none; border-radius: 8px; font-weight: 600; color: #fff; }
+
+  .btn-primary { background: #2563eb; }
+  .btn-primary:active { background: #1d4ed8; }
+
+  .btn-soft-purple { background: #a78bfa; }
+  .btn-soft-purple:active { background: #8b5cf6; }
+
+  .btn-orange { background: #f59e0b; padding: 10px 16px; font-size: 14px; border: none; border-radius: 8px; font-weight: 600; color: #fff; }
+  .btn-orange:active { background: #d97706; }
+
+  .btn-ghost { background: #e5e7eb; color: #333 !important; }
+  .btn-ghost:active { background: #d1d5db; }
+
+  .err { color: #dc2626; font-size: 13px; margin-top: 6px; min-height: 18px; white-space: pre-wrap; }
+  .ok { color: #16a34a; font-size: 13px; margin-top: 6px; white-space: pre-wrap; }
+  .summary { font-size: 13px; line-height: 1.7; }
+  .summary b { color: #2563eb; }
+
+  .view-card-inner { display: flex; flex-direction: column; }
+  .view-toolbar {
+    display: flex; align-items: center; gap: 18px;
+    margin: 0 0 10px; flex-wrap: wrap;
+  }
+  .view-toolbar .view-switch { display: flex; align-items: center; gap: 18px; }
+  .view-toolbar label { font-size: 14px; font-weight: 600; color: #333; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .view-toolbar input { width: auto; margin: 0; }
+  .view-switch .export-gap { display: inline-block; width: 110px; }
+
+  .table-wrap { overflow: auto; max-height: 60vh; }
+  table { border-collapse: collapse; font-size: 12px; width: auto; }
+  th, td { padding: 6px 10px; border-bottom: 1px solid #eee; white-space: nowrap; }
+  th { background: #f0f3fa; color: #555; font-weight: 600; position: sticky; top: 0; text-align: center; }
+  td { text-align: right; color: #222; }
+  .col-contract { text-align: left !important; }
+  #summaryTable td:nth-child(2), #summaryTable td:nth-child(3) { text-align: center; }
+  #detailTable td:nth-child(2), #detailTable td:nth-child(3) { text-align: center; }
+
+  /* 明细表：每个合同首行底色（浅蓝灰），用于区分各合同明细 */
+  #detailTable tr.contract-first td {
+    background: #eef3fb;
+    border-top: 1px solid #dbe4f3;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<h1>融资租赁租金批量测算</h1>
+
+<div class="card">
+  <div class="row">
+    <label>导入测算明细 CSV</label>
+    <input type="file" id="csvFile" accept=".csv,text/csv" onchange="onFile(this)">
+  </div>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="runBatch()">开始批量测算</button>
+    <button class="btn-ghost" onclick="clearAll()">清除页面</button>
+    <button class="btn-soft-purple" onclick="downloadTemplate()">下载导入模板</button>
+  </div>
+  <div id="msg" class="err"></div>
+</div>
+
+<div class="card" id="summaryCard" style="display:none">
+  <div class="summary" id="summary"></div>
+</div>
+
+<div class="card" id="viewCard" style="display:none">
+  <div class="view-card-inner">
+    <div class="view-toolbar">
+      <div class="view-switch">
+        <label><input type="radio" name="viewMode" value="summary" checked onchange="switchView()"> 汇总表</label>
+        <label><input type="radio" name="viewMode" value="detail" onchange="switchView()"> 明细表</label>
+        <span class="export-gap"></span>
+        <button class="btn-orange" onclick="exportCurrent()">导出结果 CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="tableWrap">
+      <table id="summaryTable" style="display:none">
+        <thead>
+          <tr><th>合同编号</th><th>利率(%)</th><th>期数</th><th>合计租金</th><th>合计本金</th><th>合计利息</th></tr>
+        </thead>
+        <tbody id="summaryTbody"></tbody>
+      </table>
+      <table id="detailTable" style="display:none">
+        <thead>
+          <tr><th>合同编号</th><th>期数</th><th>应付日期</th><th>租金</th><th>本金</th><th>利息</th><th>本金剩余</th></tr>
+        </thead>
+        <tbody id="detailTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== 基础工具 ===================== */
+function vbaRound(x, digits) {
+  const f = Math.pow(10, digits);
+  const v = x * f;
+  const floor = Math.floor(v);
+  const diff = v - floor;
+  let r;
+  if (Math.abs(diff - 0.5) < 1e-9) r = (floor % 2 === 0) ? floor : floor + 1;
+  else r = Math.round(v);
+  return r / f;
+}
+function addMonths(date, months) {
+  const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+  const target = new Date(y, m + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(d, lastDay));
+  return target;
+}
+function dateDiffMonths(a, b) {
+  return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+}
+function dayDiff(a, b) {
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+function avoidWeekendVBA(d) {
+  const wd = d.getDay();
+  if (wd === 0) {
+    const r = new Date(d); r.setDate(r.getDate() - 2);
+    if (r.getMonth() !== d.getMonth()) r.setDate(r.getDate() + 1);
+    return r;
+  }
+  if (wd === 6) {
+    const r = new Date(d); r.setDate(r.getDate() - 1);
+    if (r.getMonth() !== d.getMonth()) r.setDate(r.getDate() + 2);
+    return r;
+  }
+  return d;
+}
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function parseDateCell(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  if (s === '') return null;
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const n = parseFloat(s);
+    if (n > 20000 && n < 80000) {
+      const ms = Math.round((n - 25569) * 86400000);
+      const d = new Date(ms);
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    }
+  }
+  const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) return new Date(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10));
+  return null;
+}
+function parseNum(v) {
+  if (v === null || v === undefined) return NaN;
+  const s = String(v).replace(/,/g, '').trim();
+  if (s === '') return NaN;
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+function yes(v) {
+  const s = String(v === null || v === undefined ? '' : v).trim().toUpperCase();
+  return s === '是' || s === 'Y' || s === 'YES' || s === '1' || s === 'TRUE';
+}
+
+const fmtMoney = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function money(v) { return isNaN(v) ? '' : fmtMoney.format(v); }
+
+/* ===================== CSV 解析 ===================== */
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i+1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else if (c === '\r') { /* skip */ }
+      else field += c;
+    }
+  }
+  if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim() !== ''));
+}
+
+/* ===================== 单合同测算 ===================== */
+function calcContract(c) {
+  const n = c.terms;
+  const P = c.equipment - c.downPayment;
+  if (!(P > 0)) throw new Error('放贷金额必须大于 0');
+  if (!(n >= 2 && n <= 60)) throw new Error('期数必须在 2~60');
+  if (!(c.annual > 0)) throw new Error('年利率必须大于 0');
+
+  const L_START = c.startDate, P_START = c.payStartDate;
+  const gap = dateDiffMonths(L_START, P_START);
+  if (gap !== 1) throw new Error(`支付开始日必须为租赁开始日次月（当前间隔 ${gap} 个月）`);
+
+  const W_SUEOKI = gap;
+  const W_RATE_M = vbaRound(c.annual / 100 / 12, 8);
+  const W_RATE_D = vbaRound(c.annual / 100 / 360, 8);
+  const round100 = c.round100;
+
+  const M_DATE = [], M_SPRIT = [];
+  for (let i = 1; i <= n; i++) {
+    let d = addMonths(P_START, i - W_SUEOKI);
+    d = avoidWeekendVBA(d);
+    M_DATE.push(d);
+    if (i === 1) M_SPRIT.push(dayDiff(L_START, d) + 1);
+    else M_SPRIT.push(dayDiff(M_DATE[i-2], d));
+  }
+  const W_EOP = n;
+
+  let unequalSum = 0;
+  for (let i = 0; i < n; i++) {
+    const v = c.unequal[i];
+    if (!isNaN(v)) unequalSum += v;
+  }
+  const isPureEqual = (unequalSum === 0);
+
+  const M_INEQUAL = new Array(n).fill(0);
+  const M_INQ_FLG = new Array(n).fill('');
+  const M_CNT_FLG = new Array(n).fill('');
+  let KAISU_F = 0, W_CNT_FLG = '';
+
+  if (isPureEqual) {
+    if (n >= 1) { M_CNT_FLG[0] = 'S'; W_CNT_FLG = 'S'; }
+  } else {
+    for (let i = 1; i <= n; i++) {
+      if (i < W_SUEOKI) {
+        M_INQ_FLG[i-1] = 'F'; KAISU_F += 1; M_CNT_FLG[i-1] = 'N';
+      } else {
+        const amt = c.unequal[i-1];
+        if (!isNaN(amt) && amt > 0) {
+          M_INEQUAL[i-1] = amt;
+          M_INQ_FLG[i-1] = 'F';
+          KAISU_F += 1;
+          if (W_CNT_FLG === '') { W_CNT_FLG = 'S'; M_CNT_FLG[i-1] = 'S'; }
+        } else {
+          if (W_CNT_FLG === '') { W_CNT_FLG = 'S'; M_CNT_FLG[i-1] = 'S'; }
+        }
+      }
+    }
+  }
+
+  const HENSAI_0 = vbaRound(P * W_RATE_M / (1 - Math.pow(1 + W_RATE_M, -n)), 0);
+
+  function detailCalc(HENSAI_N, HENSAI_P) {
+    const PAY = new Array(n).fill(0), PRIN = new Array(n).fill(0),
+          INT = new Array(n).fill(0), BAL = new Array(n).fill(0);
+    for (let i = 1; i <= W_EOP; i++) {
+      if (M_CNT_FLG[i-1] === 'N') PAY[i-1] = 0;
+      else if (M_INQ_FLG[i-1] === 'F') PAY[i-1] = M_INEQUAL[i-1];
+      else PAY[i-1] = HENSAI_N;
+      if (M_CNT_FLG[i-1] === 'S') PAY[i-1] = vbaRound(PAY[i-1] + HENSAI_P - HENSAI_N, 2);
+      if (i === 1) {
+        INT[0] = vbaRound(P * W_RATE_D * M_SPRIT[0], 2);
+        PRIN[0] = vbaRound(PAY[0] - INT[0], 2);
+        BAL[0] = vbaRound(P - PRIN[0], 2);
+      } else {
+        INT[i-1] = vbaRound(BAL[i-2] * W_RATE_D * M_SPRIT[i-1], 2);
+        PRIN[i-1] = vbaRound(PAY[i-1] - INT[i-1], 2);
+        BAL[i-1] = vbaRound(BAL[i-2] - PRIN[i-1], 2);
+      }
+    }
+    return { PAY, PRIN, INT, BAL };
+  }
+
+  function adjustN(val, adj) { return round100 ? vbaRound((val + adj) / 100, 0) * 100 : val + adj; }
+  function adjustP(val, adj) { return round100 ? vbaRound((val + adj) / 100, 0) * 100 : val + adj; }
+  const denom = W_EOP - KAISU_F;
+  function balLast(r) { return r.BAL[W_EOP - 1]; }
+
+  let HENSAI_N = HENSAI_0, HENSAI_P = HENSAI_0;
+  let result = detailCalc(HENSAI_N, HENSAI_P);
+  let FLG = '', FLG2 = '', N_loop = 1, W_ADJUST = 1;
+  let guard = 0;
+  while (!(W_ADJUST === 0 || (FLG !== '' && FLG2 !== '' && FLG !== FLG2))) {
+    if (++guard > 5000) break;
+    HENSAI_N = adjustN(HENSAI_N, W_ADJUST); HENSAI_P = HENSAI_N;
+    result = detailCalc(HENSAI_N, HENSAI_P);
+    if (N_loop === 1) { FLG = balLast(result) < 0 ? '-' : '+'; N_loop = 0; }
+    if (balLast(result) !== 0) {
+      const d = denom > 0 ? denom : W_EOP;
+      if (round100) {
+        if (balLast(result) < 0) { W_ADJUST = vbaRound((balLast(result)/d + 10)/100, 0)*100; FLG2='-'; }
+        else { W_ADJUST = vbaRound((balLast(result)/d - 10)/100, 0)*100; FLG2='+'; }
+      } else {
+        if (balLast(result) < 0) { W_ADJUST = vbaRound(balLast(result)/d + 0.5, 0); FLG2='-'; }
+        else { W_ADJUST = vbaRound(balLast(result)/d - 0.5, 0); FLG2='+'; }
+      }
+    } else W_ADJUST = 0;
+  }
+  guard = 0;
+  while (balLast(result) < 0) {
+    if (++guard > 100000) break;
+    HENSAI_N = round100 ? HENSAI_N - 100 : HENSAI_N - 1;
+    HENSAI_P = HENSAI_N;
+    result = detailCalc(HENSAI_N, HENSAI_P);
+  }
+
+  if (balLast(result) !== 0) {
+    let FLG_A = balLast(result) < 0 ? '-' : '+', FLG2_A = FLG_A, W_ADJUST_A = 0;
+    for (let k = 1; k <= 100; k++) {
+      if (balLast(result) === 0) break;
+      FLG2_A = balLast(result) < 0 ? '-' : '+';
+      if (FLG_A !== FLG2_A) break;
+      const b = balLast(result);
+      if (b >= 100) W_ADJUST_A += 50;
+      else if (b >= 10) W_ADJUST_A += 5;
+      else if (b >= 1) W_ADJUST_A += 0.5;
+      else if (b >= 0.1) W_ADJUST_A += 0.05;
+      else if (b > 0) W_ADJUST_A += 0.01;
+      else if (b <= -100) W_ADJUST_A -= 50;
+      else if (b <= -10) W_ADJUST_A -= 5;
+      else if (b <= -1) W_ADJUST_A -= 0.5;
+      else if (b <= 0.1) W_ADJUST_A -= 0.05;
+      else if (b < 0) W_ADJUST_A -= 0.01;
+      HENSAI_P = adjustP(HENSAI_P, W_ADJUST_A);
+      result = detailCalc(HENSAI_N, HENSAI_P);
+    }
+    guard = 0;
+    while (balLast(result) < 0) {
+      if (++guard > 100000) break;
+      HENSAI_P = round100 ? HENSAI_P - 1 : HENSAI_P - 0.01;
+      result = detailCalc(HENSAI_N, HENSAI_P);
+    }
+  }
+
+  if (result.BAL[W_EOP - 1] !== 0) {
+    const adj = result.BAL[W_EOP - 1];
+    result.INT[W_EOP - 1] -= adj;
+    result.PRIN[W_EOP - 1] = result.PAY[W_EOP - 1] - result.INT[W_EOP - 1];
+    result.BAL[W_EOP - 1] = result.BAL[W_EOP - 2] - result.PRIN[W_EOP - 1];
+  }
+
+  const rows = [];
+  for (let i = 1; i <= W_EOP; i++) {
+    rows.push({
+      contract: c.contract,
+      period: i,
+      date: formatDate(M_DATE[i-1]),
+      pay: result.PAY[i-1],
+      principal: result.PRIN[i-1],
+      interest: result.INT[i-1],
+      balance: result.BAL[i-1]
+    });
+  }
+
+  let sumPay = 0, sumPrin = 0, sumInt = 0;
+  for (let i = 0; i < W_EOP; i++) {
+    if (result.PAY[i] > 0) {
+      sumPay += result.PAY[i];
+      sumPrin += result.PRIN[i];
+      sumInt += result.INT[i];
+    }
+  }
+  const summary = {
+    contract: c.contract,
+    annual: c.annual,
+    terms: W_EOP,
+    totalPay: sumPay,
+    totalPrincipal: sumPrin,
+    totalInterest: sumInt
+  };
+
+  return { rows, summary };
+}
+
+/* ===================== 批量入口 ===================== */
+let lastResult = [];
+let lastSummary = [];
+let lastErrors = [];
+let pendingCSVText = '';
+
+function onFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    let txt = String(e.target.result || '');
+    if (txt.charCodeAt(0) === 0xFEFF) txt = txt.slice(1);
+    pendingCSVText = txt;
+    document.getElementById('msg').className = 'ok';
+    document.getElementById('msg').textContent = `已读取文件：${f.name}，请点击“开始批量测算”。`;
+  };
+  reader.readAsText(f, 'UTF-8');
+}
+
+function clearAll() {
+  pendingCSVText = '';
+  document.getElementById('csvFile').value = '';
+  document.getElementById('msg').textContent = '';
+  document.getElementById('msg').className = 'err';
+  document.getElementById('summaryCard').style.display = 'none';
+  document.getElementById('viewCard').style.display = 'none';
+  document.getElementById('summaryTbody').innerHTML = '';
+  document.getElementById('detailTbody').innerHTML = '';
+  lastResult = []; lastSummary = []; lastErrors = [];
+}
+
+function switchView() {
+  const mode = document.querySelector('input[name="viewMode"]:checked').value;
+  document.getElementById('summaryTable').style.display = (mode === 'summary') ? '' : 'none';
+  document.getElementById('detailTable').style.display = (mode === 'detail') ? '' : 'none';
+}
+
+function runBatch() {
+  const msgEl = document.getElementById('msg');
+  msgEl.className = 'err'; msgEl.textContent = '';
+  document.getElementById('summaryCard').style.display = 'none';
+  document.getElementById('viewCard').style.display = 'none';
+  document.getElementById('summaryTbody').innerHTML = '';
+  document.getElementById('detailTbody').innerHTML = '';
+  lastResult = []; lastSummary = []; lastErrors = [];
+
+  if (!pendingCSVText || !pendingCSVText.trim()) {
+    msgEl.textContent = '请先导入测算明细 CSV 文件。';
+    return;
+  }
+
+  let rows;
+  try { rows = parseCSV(pendingCSVText); }
+  catch (e) { msgEl.textContent = 'CSV 解析失败：' + e.message; return; }
+
+  if (rows.length < 2) { msgEl.textContent = 'CSV 至少需要表头 + 1 行数据。'; return; }
+
+  const header = rows[0].map(h => String(h).trim());
+  const idx = {};
+  const need = ['合同编号','设备金额','首付金额','年利率(%)','期数','租赁开始日','支付日','百元取整'];
+  need.forEach(name => { idx[name] = header.findIndex(h => h === name); });
+  if (idx['年利率(%)'] < 0) idx['年利率(%)'] = header.findIndex(h => h.replace(/\s/g,'') === '年利率(%)' || h.replace(/\s/g,'') === '年利率');
+
+  const missing = need.filter(n => idx[n] < 0 && n !== '年利率(%)');
+  if (idx['年利率(%)'] < 0) missing.push('年利率(%)');
+  if (missing.length) { msgEl.textContent = '缺少列：' + missing.join('、'); return; }
+
+  const periodCols = [];
+  for (let p = 1; p <= 60; p++) {
+    let ci = header.findIndex(h => h === String(p));
+    if (ci < 0) ci = header.findIndex(h => h.replace(/\s/g,'') === String(p));
+    periodCols.push(ci);
+  }
+
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || row.length === 0) continue;
+    const contract = String(row[idx['合同编号']] || '').trim();
+    if (!contract) continue;
+
+    try {
+      const equipment = parseNum(row[idx['设备金额']]);
+      const downPayment = parseNum(row[idx['首付金额']]);
+      const annual = parseNum(row[idx['年利率(%)']]);
+      const terms = parseInt(String(row[idx['期数']] || '').trim(), 10);
+      const startDate = parseDateCell(row[idx['租赁开始日']]);
+      const payStartDate = parseDateCell(row[idx['支付日']]);
+      const round100 = yes(row[idx['百元取整']]);
+
+      if (isNaN(equipment)) throw new Error('设备金额无效');
+      if (isNaN(downPayment)) throw new Error('首付金额无效');
+      if (isNaN(annual)) throw new Error('年利率无效');
+      if (!(terms >= 2 && terms <= 60)) throw new Error('期数无效');
+      if (!startDate) throw new Error('租赁开始日无效');
+      if (!payStartDate) throw new Error('支付日无效');
+
+      const unequal = [];
+      for (let p = 1; p <= terms; p++) {
+        const ci = periodCols[p-1];
+        const v = (ci >= 0 && ci < row.length) ? parseNum(row[ci]) : NaN;
+        unequal.push(isNaN(v) ? 0 : v);
+      }
+
+      const c = { contract, equipment, downPayment, annual, terms, startDate, payStartDate, round100, unequal };
+      const { rows: detailRows, summary } = calcContract(c);
+      lastResult.push(...detailRows);
+      lastSummary.push(summary);
+    } catch (e) {
+      lastErrors.push({ contract, msg: e.message });
+    }
+  }
+
+  const uniqContracts = new Set(lastResult.map(x => x.contract));
+  document.getElementById('summary').innerHTML =
+    `成功合同：<b>${uniqContracts.size}</b> 份　明细行数：<b>${lastResult.length}</b><br>` +
+    (lastErrors.length ? `异常合同：<b style="color:#dc2626">${lastErrors.length}</b> 份（见下方清单）` : '异常合同：0 份');
+  document.getElementById('summaryCard').style.display = 'block';
+
+  if (lastErrors.length) {
+    msgEl.className = 'err';
+    msgEl.textContent = '以下合同未计算成功：\n' + lastErrors.map(e => `· ${e.contract}：${e.msg}`).join('\n');
+  } else {
+    msgEl.className = 'ok';
+    msgEl.textContent = '全部合同计算成功。';
+  }
+
+  document.getElementById('summaryTbody').innerHTML = lastSummary.map(x =>
+    `<tr><td class="col-contract">${x.contract}</td>
+     <td>${x.annual.toFixed(2)}</td>
+     <td>${x.terms}</td>
+     <td>${money(x.totalPay)}</td>
+     <td>${money(x.totalPrincipal)}</td>
+     <td>${money(x.totalInterest)}</td></tr>`
+  ).join('');
+
+  /* 明细表：按合同分组渲染，每个合同首行加底色 */
+  const show = lastResult.slice(0, 1000);
+  let prevContract = null;
+  document.getElementById('detailTbody').innerHTML = show.map(x => {
+    const isFirst = (x.contract !== prevContract);
+    prevContract = x.contract;
+    const trClass = isFirst ? ' class="contract-first"' : '';
+    return `<tr${trClass}>
+      <td class="col-contract">${x.contract}</td>
+      <td>${x.period}</td>
+      <td>${x.date}</td>
+      <td>${money(x.pay)}</td>
+      <td>${money(x.principal)}</td>
+      <td>${money(x.interest)}</td>
+      <td>${money(x.balance)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('viewCard').style.display = 'block';
+  document.querySelector('input[name="viewMode"][value="summary"]').checked = true;
+  switchView();
+}
+
+/* ===== 按当前视图导出结果 ===== */
+function exportCurrent() {
+  if (!lastResult.length) {
+    document.getElementById('msg').className = 'err';
+    document.getElementById('msg').textContent = '没有可导出的结果，请先执行批量测算。';
+    return;
+  }
+  const mode = document.querySelector('input[name="viewMode"]:checked').value;
+  if (mode === 'summary') exportSummary();
+  else exportDetail();
+}
+
+function exportDetail() {
+  if (!lastResult.length) return;
+  const header = ['合同编号','期数','应付日期','租金','本金','利息','本金剩余'];
+  const lines = [header.join(',')];
+  lastResult.forEach(x => {
+    lines.push([x.contract, x.period, x.date,
+      x.pay.toFixed(2), x.principal.toFixed(2), x.interest.toFixed(2), x.balance.toFixed(2)].join(','));
+  });
+  downloadCSV(lines, '批量结果_明细.csv');
+}
+
+function exportSummary() {
+  if (!lastSummary.length) return;
+  const header = ['合同编号','利率(%)','期数','合计租金','合计本金','合计利息'];
+  const lines = [header.join(',')];
+  lastSummary.forEach(x => {
+    lines.push([
+      x.contract,
+      x.annual.toFixed(2),
+      x.terms,
+      x.totalPay.toFixed(2),
+      x.totalPrincipal.toFixed(2),
+      x.totalInterest.toFixed(2)
+    ].join(','));
+  });
+  downloadCSV(lines, '批量结果_汇总.csv');
+}
+
+function downloadCSV(lines, filename) {
+  const csv = '\ufeff' + lines.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ===== 下载导入模板 ===== */
+function downloadTemplate() {
+  const header = ['合同编号','设备金额','首付金额','年利率(%)','期数','租赁开始日','支付日','百元取整'];
+  for (let p = 1; p <= 60; p++) header.push(String(p));
+  const lines = [header.join(',')];
+  for (let i = 0; i < 30; i++) {
+    const empty = new Array(header.length).fill('');
+    lines.push(empty.join(','));
+  }
+  downloadCSV(lines, '测算明细导入模板.csv');
+}
+</script>
+</body>
+</html>

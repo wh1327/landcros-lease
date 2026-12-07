@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>融资合同信息填写（含租金测算）</title>
+  <style>
+    :root { --primary: #2563eb; --border: #e2e8f0; --bg: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 20px; background: var(--bg); color: #1e293b; font-size: 14px; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .card-title { font-size: 16px; font-weight: 600; margin: 0 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: #0f172a; }
+    
+    /* 表单行布局 - 电脑端每行单独flex，实现按要求分行 */
+    .form-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; align-items: flex-end; }
+    .form-row:last-child { margin-bottom: 0; }
+    
+    .form-group { display: flex; flex-direction: column; gap: 6px; position: relative; flex: 1 1 180px; min-width: 160px; }
+    .form-group label { font-size: 13px; color: #475569; font-weight: 500; white-space: nowrap; }
+    .required::after { content: " *"; color: #dc2626; font-weight: bold; }
+    .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; transition: border .15s; }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+    
+    /* 输入框宽度适配类 - 按内容长度设置 */
+    .form-group.w-xs { flex: 0 0 auto; max-width: 90px; min-width: 80px; }  /* 数量、期数等极短数字 (3-5字符) */
+    .form-group.w-sm { flex: 0 0 auto; max-width: 130px; min-width: 110px; } /* 代码、简称、百分比 */
+    .form-group.w-md { flex: 0 0 auto; max-width: 170px; min-width: 150px; } /* 合同类型、日期、合同号 */
+    .form-group.w-lg { flex: 0 0 auto; max-width: 220px; min-width: 200px; } /* 电话、证件号 */
+    .form-group.w-code { flex: 0 0 auto; max-width: 310px; min-width: 280px; } /* 编号字段（需容纳长标签+提示词） */
+    .form-group.w-xl { flex: 2 1 auto; max-width: 420px; min-width: 280px; } /* 公司名称类字段 */
+    .form-group.w-xxl { flex: 1 1 auto; min-width: 380px; } /* 占满剩余宽度 */
+    .form-group.w-full { flex: 1 1 100%; min-width: 100%; } /* 占满整行 */
+
+    /* 产品编号弹窗样式 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #fff;
+      border-radius: 8px;
+      padding: 24px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+    .modal-hint {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+    .modal-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .modal-inputs input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+    .modal-inputs input:focus {
+      border-color: var(--primary);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .modal-actions .btn {
+      width: auto;
+      padding: 8px 20px;
+      font-size: 14px;
+    }
+    @media (max-width: 768px) {
+      .modal-content {
+        width: 95%;
+        padding: 20px;
+        max-height: 85vh;
+      }
+      .modal-actions {
+        flex-direction: column-reverse;
+      }
+      .modal-actions .btn {
+        width: 100%;
+        padding: 12px;
+      }
+    }
+
+    /* 只读框样式 */
+    .form-group input[readonly] { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+    /* 禁用字段样式 */
+    .form-group input:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; opacity: 0.7; }
+    /* 锁死字段（留购金） */
+    .form-group input.locked { background: #fef3c7; color: #92400e; cursor: not-allowed; font-weight: 500; }
+    /* 型号由台账同步带出后的提示底色（多种型号时提示修改） */
+    .form-group input.model-synced { background: #fff9c4 !important; border-color: #facc15 !important; }
+    
+    /* 响应式适配 - 手机端 */
+    @media (max-width: 768px) {
+      body { padding: 10px; font-size: 16px; }
+      .container { gap: 12px; }
+      .card { padding: 15px; border-radius: 6px; }
+      .card-title { font-size: 15px; margin-bottom: 12px; padding-bottom: 6px; }
+      h1 { font-size: 18px !important; }
+      .form-row { gap: 12px; margin-bottom: 12px; flex-wrap: nowrap; flex-direction: column; }
+      /* 手机端所有标签单列显示：标签独占一行，输入框占满整行 */
+      .form-group,
+      .form-group.w-xs, .form-group.w-sm, .form-group.w-md, .form-group.w-lg,
+      .form-group.w-code, .form-group.w-xl, .form-group.w-xxl, .form-group.w-full {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin-bottom: 0;
+      }
+      .form-group[style*="800px"], .form-group[style*="600px"], .form-group[style*="202px"] { flex: 1 1 100% !important; min-width: 100% !important; max-width: 100% !important; }
+      /* 日期与下拉框宽度自适应 */
+      #contractType, #makeDate, #startDate, #payStartDate { width: 100% !important; }
+      /* 保证协议编号在手机端自动适应 */
+      #guaranteeNoWrapper { flex: 1 1 100% !important; max-width: 100% !important; }
+      .form-group input, .form-group select { padding: 10px 12px; font-size: 16px; }
+      .btn { padding: 14px 20px; font-size: 16px; }
+      .btn-calc { padding: 12px 16px; }
+      .btn-sync { height: 30px; font-size: 13px; }
+      .unequal-list { grid-template-columns: 1fr; }
+      .calc-result-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+      th, td { padding: 6px 8px; font-size: 12px; }
+      .actions-bottom { margin-top: 10px; }
+      /* 勾选行在手机端纵向排列 */
+      .chk-row { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+    }
+    
+    @media (max-width: 480px) {
+      body { padding: 8px; }
+      .card { padding: 12px; }
+      .form-group { gap: 4px; }
+      .form-group label { font-size: 14px; }
+    }
+    
+    .chk-group { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; cursor: pointer; }
+    .chk-group input { width: 16px; height: 16px; cursor: pointer; }
+    
+    .btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all .15s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: #1d4ed8; }
+    
+    /* 同步按钮小图标样式 */
+    .btn-sync {
+      position: absolute; right: 8px; bottom: 6px;
+      background: #e0f2fe; color: #0284c7; border: none; border-radius: 4px;
+      padding: 3px 8px; font-size: 12px; cursor: pointer; font-weight: bold;
+      transition: background 0.2s; height: 26px;
+    }
+    .btn-sync:hover { background: #bae6fd; }
+
+    /* 追加担保人按钮 */
+    .btn-add-guarantor {
+      background: #eef2ff; color: #4338ca; border: 1px dashed #a5b4fc; border-radius: 6px;
+      padding: 0 14px; font-size: 13px; font-weight: 600; cursor: pointer; height: 38px; white-space: nowrap;
+    }
+    .btn-add-guarantor:hover { background: #e0e7ff; }
+    /* 取消追加按钮 */
+    .btn-cancel-guarantor {
+      background: #fff1f2; color: #be123c; border: 1px dashed #fda4af; border-radius: 6px;
+      padding: 0 14px; font-size: 13px; font-weight: 600; cursor: pointer; height: 38px; white-space: nowrap;
+    }
+    .btn-cancel-guarantor:hover { background: #ffe4e6; }
+    /* 担保人分块 */
+    .guarantor-block { margin-bottom: 14px; padding: 12px 14px 2px; border: 1px solid var(--border); border-radius: 8px; background: #fcfdff; }
+    .guarantor-block-title { font-weight: 600; font-size: 14px; color: #0f172a; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: right; }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: #475569; font-weight: 600; text-align: center; position: sticky; top: 0; }
+    td:first-child, td:nth-child(2) { text-align: center; }
+    
+    .status-msg { font-size: 13px; margin-top: 10px; display: none; padding: 10px; border-radius: 6px; }
+    .status-msg.ok { display: block; background: #dcfce7; color: #16a34a; }
+    .status-msg.err { display: block; background: #fee2e2; color: #dc2626; }
+    .table-wrap { max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; display: none; }
+    
+    .btn-calc { background: #16a34a; color: #fff; width: 100%; margin-top: 8px; padding: 10px 16px; font-size: 14px; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; transition: background .15s; }
+    .btn-calc:hover { background: #15803d; }
+    /* 底部操作区：预览按钮在左、下载按钮在右 */
+    .actions-bottom { display: flex; gap: 12px; align-items: stretch; }
+    .actions-bottom .btn { flex: 1; }
+    .btn-preview { background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+    .btn-preview:hover { background: #e2e8f0; }
+    /* 录入合同信息按钮（不下载 zip，仅把合同预录入数据库） */
+    .btn-submit { background: #16a34a; color: #fff; }
+    .btn-submit:hover { background: #15803d; }
+    /* 待下载文件清单弹窗 */
+    .file-list-modal { background: #fff; border-radius: 8px; padding: 24px; width: 90%; max-width: 560px; max-height: 80vh; display: flex; flex-direction: column; }
+    .file-list-title { font-size: 16px; font-weight: 600; margin: 0 0 6px 0; color: #0f172a; }
+    .file-list-sub { font-size: 12px; color: #64748b; margin-bottom: 14px; }
+    .file-list-body { overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px 0; }
+    .file-list-item { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #f1f5f9; }
+    .file-list-item:last-child { border-bottom: none; }
+    .file-list-item .ico { flex: 0 0 auto; }
+    .file-list-empty { padding: 20px; text-align: center; color: #94a3b8; font-size: 13px; }
+    .calc-result-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 12px; padding: 10px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 13px; }
+    .calc-result-row span { color: #166534; }
+    .calc-result-row b { color: #15803d; }
+
+    #unequalArea { display: none; margin-top: 16px; padding: 16px; background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; }
+    .unequal-hint { font-size: 13px; color: #64748b; margin-bottom: 12px; }
+    .unequal-list { max-height: 320px; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding-right: 4px; }
+    .unequal-row { display: flex; align-items: center; gap: 8px; }
+    .unequal-row .idx { flex: 0 0 55px; font-size: 12px; color: #475569; }
+    .unequal-row .date { flex: 0 0 90px; font-size: 12px; color: #94a3b8; text-align: center; }
+    .unequal-row input { flex: 1; min-width: 0; padding: 6px 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; }
+    .unequal-row input.invalid { border-color: #dc2626; background: #fff5f5; }
+
+    /* 新增记录弹窗（同步不到 → 弹窗新增） */
+    .dynamic-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 4px 2px; }
+    .dyn-field { display: flex; flex-direction: column; gap: 4px; }
+    .dyn-field > label { font-size: 13px; color: #334155; font-weight: 600; }
+    .dyn-field input, .dyn-field select, .dyn-field textarea { width: 100%; padding: 7px 9px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; background: #fff; }
+    .dyn-field input:disabled { background: #f1f5f9; color: #94a3b8; }
+    .dyn-hint { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+    .dynamic-form-body { border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; margin: 6px 0; }
+    @media (max-width: 640px) { .dynamic-form-grid { grid-template-columns: 1fr; } }
+  </style>
+  
+  <script>
+    // ===== 站点根路径计算 =====
+    // 页面可能放在站点根目录（/index.html），也可能放在子目录（如 /contract-make/index.html）。
+    // 通过当前页面 URL 反推站点根，用于拼接 js/ 与 templates/，避免写死相对路径导致库 404。
+    function SITE_ROOT() {
+      let p = location.pathname;
+      let dir = p.substring(0, p.lastIndexOf('/'));       // 去掉文件名，得到页面所在目录
+      let root = dir.substring(0, dir.lastIndexOf('/'));  // 去掉一层子目录，得到站点根
+      return root + '/';
+    }
+    window.SITE_ROOT = SITE_ROOT;
+
+    // 库文件加载：按「站点根 js/ → 页面同目录 → 上一级目录」顺序逐个回退，
+    // 兼容 js/ 目录随页面一起挪动或始终在站点根的情况。
+    (function () {
+      var bases = [SITE_ROOT() + 'js/', 'js/', '../js/'];
+      var files = ['docxtemplater.js', 'pizzip.min.js', 'FileSaver.min.js', 'jszip.min.js'];
+      window.__loadJsLib = function (file, idx) {
+        if (idx >= bases.length) { console.error('库文件加载失败：' + file + '（请检查 js/ 目录位置）'); return; }
+        var s = document.createElement('script');
+        s.src = bases[idx] + file;
+        s.onerror = function () { window.__loadJsLib(file, idx + 1); };
+        document.head.appendChild(s);
+      };
+      files.forEach(function (f) { window.__loadJsLib(f, 0); });
+    })();
+  </script>
+</head>
+<body>
+
+<div class="container">
+  <h1 style="font-size: 20px; margin: 0 0 10px;">融资合同信息填写</h1>
+  <p style="color: #64748b; font-size: 13px; margin: 0 0 10px;">以下所有带<span style="color:red">*</span>项必须填写。</p>
+
+  <form id="contractForm" onsubmit="return false;">
+    <!-- 0. 操作选择：新建合同 / 修改合同 -->
+    <div class="card" id="opSelectCard">
+      <div class="card-title">0. 操作选择</div>
+      <div class="form-row chk-row">
+        <label class="chk-group" style="margin: 0;"><input type="radio" name="opMode" value="new" checked onchange="onOpModeChange()"> 新建合同</label>
+        <label class="chk-group" style="margin: 0;"><input type="radio" name="opMode" value="edit" onchange="onOpModeChange()"> 修改合同</label>
+        <span style="color:#64748b; font-size:12px;">（修改合同仅针对「未记帐」合同：选择编号后自动调取原始录入信息）</span>
+      </div>
+      <div class="form-row" id="editContractRow" style="display: none;">
+        <div class="form-group w-xxl">
+          <label class="required">选择要修改的合同编号（仅未记帐）</label>
+          <select id="editContractNo" onchange="onEditContractSelect()"><option value="">请选择合同编号</option></select>
+        </div>
+        <div class="form-group" style="flex: 0 0 auto;">
+          <label>&nbsp;</label>
+          <button type="button" class="btn" onclick="loadEditContracts()">🔄 刷新编号列表</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 制作流程与业务类型 -->
+    <div class="card">
+      <div class="card-title">1. 制作流程与业务类型</div>
+      <!-- 第1行：合同类型、合同签订日、合同制作人 -->
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label class="required">合同类型</label>
+          <select id="contractType" name="contractType" onchange="onContractTypeChange()">
+            <option value="S">新机租赁 (S)</option>
+            <option value="H">售后回租 (H)</option>
+          </select>
+        </div>
+        <div class="form-group w-md">
+          <label class="required">合同制作日</label>
+          <input type="date" name="makeDate" id="makeDate" onchange="refreshContractNo()" />
+        </div>
+        <div class="form-group w-md">
+          <label class="required">合同制作人</label>
+          <input type="text" name="maker" id="maker" />
+        </div>
+      </div>
+      <!-- 第2行：编号、合同号 -->
+      <div class="form-row">
+        <div class="form-group w-code">
+          <label class="required">编号（自动生成）</label>
+          <input type="text" id="masterNoInput" readonly placeholder="按合同类型与制作日自动生成" maxlength="6" style="text-transform: uppercase;" title="按「合同类型 + 合同制作日年份」自动取号" />
+          <input type="hidden" name="contractmasterNo" id="masterNo" />
+        </div>
+        <div class="form-group w-md">
+          <label>合同号</label>
+          <input type="text" id="contractNoDisplay" name="contractNo" readonly />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 承租人信息 -->
+    <div class="card">
+      <div class="card-title">2. 承租人信息</div>
+      <!-- 第1行：承租人、客户代码 -->
+      <div class="form-row">
+        <div class="form-group w-xl">
+          <label class="required">承租人</label>
+          <input type="text" name="lesseeName" id="lesseeNameInput" style="padding-right: 60px;" oninput="clearLesseeSyncedFields()" />
+          <button type="button" class="btn-sync" onclick="syncCustomerInfo()">🔄 同步</button>
+        </div>
+        <div class="form-group w-sm">
+          <label>性质</label>
+          <select id="lesseeNature" name="lesseeNature" onchange="toggleLesseeLegalRep()">
+            <option value="企业">企业</option>
+            <option value="个人">个人</option>
+          </select>
+        </div>
+        <div class="form-group w-sm">
+          <label>客户代码</label>
+          <input type="text" id="customerCode" name="customerCode" readonly value="CD 新增" />
+        </div>
+      </div>
+      <!-- 第2行：承租人证件号、承租人电话 -->
+      <div class="form-row">
+        <div class="form-group w-lg">
+          <label class="required">承租人证件号</label>
+          <input type="text" name="lesseeId" id="lesseeId" />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">承租人电话</label>
+          <input type="text" name="lesseePhone" id="lesseePhone" />
+        </div>
+      </div>
+      <!-- 第3行：承租人地址、承租人邮编 -->
+      <div class="form-row">
+        <div class="form-group w-xl">
+          <label class="required">承租人地址</label>
+          <input type="text" name="lesseeAddress" id="lesseeAddress" />
+        </div>
+        <div class="form-group w-sm">
+          <label>承租人邮编</label>
+          <input type="text" name="lesseeZip" id="lesseeZip" />
+        </div>
+      </div>
+      <!-- 第4行：法人姓名、法人证件号、法人电话 -->
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label class="required">法人姓名</label>
+          <input type="text" name="legalRepName" id="legalRepName" />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">法人证件号</label>
+          <input type="text" name="legalRepId" id="legalRepId" />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">法人电话</label>
+          <input type="text" name="legalRepPhone" id="legalRepPhone" />
+        </div>
+      </div>
+      <!-- 第5行：联络人姓名、联络人电话、联络人职位、付款负责人 -->
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label class="required">联络人姓名</label>
+          <input type="text" name="contactName" id="contactName" />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">联络人电话</label>
+          <input type="text" name="contactPhone" id="contactPhone" />
+        </div>
+        <div class="form-group w-md" id="contactTitleGroup">
+          <label id="contactTitleLabel">联络人职位</label>
+          <input type="text" name="contactTitle" id="contactTitle" />
+        </div>
+        <div class="form-group w-md" id="paymentManagerGroup">
+          <label id="paymentManagerLabel">付款负责人</label>
+          <input type="text" name="paymentManager" id="paymentManager" />
+        </div>
+      </div>
+      <!-- 第6行：第三方担保勾选项 + 代理店/非代理店下拉（仅售后回租显示） -->
+      <div class="form-row">
+        <div class="form-group" style="flex:0 0 auto;">
+          <label class="chk-group" style="margin:0; font-weight: 600;">
+            <input type="checkbox" id="hasGuarantor" onchange="toggleGuarantor()"> 第三方担保
+          </label>
+        </div>
+        <div class="form-group w-sm" id="agencyTypeGroup" style="display:none;">
+          <label class="required" id="agencyTypeLabel">承租人性质</label>
+          <select id="agencyType" name="agencyType" onchange="updateRequiredFields()">
+            <option value="">请选择</option>
+            <option value="代理店">代理店</option>
+            <option value="非代理店">非代理店</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 担保人信息（展开区域，支持追加多个担保人） -->
+      <div id="guarantorSection" style="display:none; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border);">
+        <div style="margin-bottom: 12px; font-weight: 600; font-size: 15px;">3. 担保人信息</div>
+        <div id="guarantorList"></div>
+      </div>
+    </div>
+
+    <!-- 4. 卖方信息 -->
+    <div class="card" id="sellerCard">
+      <div class="card-title" id="sellerCardTitle">4. 卖方信息</div>
+      <!-- 第1行：卖方名称、卖方地址、卖方简称 -->
+      <div class="form-row">
+        <div class="form-group w-xl">
+          <label class="required" id="sellerNameLabel">卖方名称</label>
+          <select name="sellerName" id="sellerNameSelect" onchange="onSellerChange()"></select>
+        </div>
+        <div class="form-group w-xl">
+          <label id="sellerAddressLabel">卖方地址</label>
+          <input type="text" name="sellerAddress" id="sellerAddress" readonly />
+        </div>
+        <div class="form-group w-sm">
+          <label>卖方简称</label>
+          <input type="text" id="sellerShortName" name="sellerShortName" readonly value="卖方新增" />
+        </div>
+      </div>
+      <!-- 第2行：卖方担保勾选项、保证协议编号 -->
+      <div class="form-row chk-row">
+        <div class="form-group" style="flex:0 0 auto;" id="sellerGuaranteeGroup">
+          <label class="chk-group" style="margin:0; font-weight: 600; padding-top: 30px;" id="sellerGuaranteeLabel">
+            <input type="checkbox" id="hasSellerGuarantee" onchange="toggleSellerGuarantee()"> 卖方担保（生成保证协议）
+          </label>
+        </div>
+        <div id="guaranteeNoWrapper" class="form-group w-md" style="display: none;">
+          <label>保证协议编号</label>
+          <input type="text" id="guaranteeAgreementNo" name="guaranteeAgreementNo" readonly />
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 设备信息 -->
+    <div class="card" id="deviceCard">
+      <div class="card-title">5. 设备信息</div>
+      <!-- 第1行：制造商、产品名称、型号、附属品 -->
+      <div class="form-row">
+        <div class="form-group w-lg">
+          <label class="required" id="manufacturerLabel">制造商</label>
+          <select name="manufacturerName" id="manufacturerSelect" onchange="onManufacturerChange()"></select>
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">产品名称</label>
+          <select name="productName" id="productNameSelect" onchange="onProductNameChange()"></select>
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">型号</label>
+          <select name="model" id="modelSelect"></select>
+        </div>
+        <div class="form-group w-md">
+          <label class="required">附属品</label>
+          <input type="text" name="accessories" value="无" />
+        </div>
+      </div>
+      <!-- 第2行：数量、产品编号（数量>1时点击弹窗分行输入，提交后合并显示） -->
+      <div class="form-row">
+        <div class="form-group w-xs">
+          <label class="required">数量</label>
+          <input type="text" name="quantity" id="quantityInput" value="1" oninput="onQuantityChange()" />
+        </div>
+        <div class="form-group" style="flex: 1 1 600px; min-width: 400px;">
+          <label id="productNoLabel">产品编号</label>
+          <input type="text" name="productNo" id="productNoDisplay" readonly onclick="openProductNoModal()" placeholder="数量大于1时，点击此处弹窗输入多个编号" style="cursor: pointer; background: #f8fafc;" />
+        </div>
+      </div>
+      <!-- 第3行：交付地、买卖合同/转让协议合同编号、新增设备信息 -->
+      <div class="form-row">
+        <div class="form-group w-xl">
+          <label class="required">交付地</label>
+          <input type="text" name="deliveryAddress" id="deliveryAddress" />
+        </div>
+        <div class="form-group w-md" id="salesContractNoGroup">
+          <label>买卖合同/转让协议合同编号</label>
+          <input type="text" id="salesContractNoDisplay" name="salesContractNo" readonly />
+        </div>
+        <div class="form-group" style="flex:0 0 auto;">
+          <button type="button" class="btn" onclick="openNewManufacturerDialog()" style="margin-top: 30px;">＋ 新增设备信息</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 合同与交易条件信息 -->
+    <div class="card">
+      <div class="card-title">6. 合同与交易条件信息</div>
+      <!-- 第1行：设备金额、首付金额、首付比例、放贷金额 -->
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label class="required">设备金额</label>
+          <input type="text" id="equipAmount" name="equipAmount" oninput="formatAmount(this); calcTrade()" onblur="fixAmountBlur(this)" placeholder="0.00" />
+        </div>
+        <div class="form-group w-md">
+          <label class="required">首付金额</label>
+          <input type="text" id="downPayment" name="downPayment" oninput="formatAmount(this); calcTrade()" onblur="fixAmountBlur(this)" placeholder="0.00" />
+        </div>
+        <div class="form-group w-xs">
+          <label>首付比例</label>
+          <input type="text" id="downPaymentRatio" name="downPaymentRatio" readonly />
+        </div>
+        <div class="form-group w-md">
+          <label>放贷金额</label>
+          <input type="text" id="loanAmount" readonly />
+        </div>
+      </div>
+      <!-- 第2行：年利率（%）、期数、租赁开始日、支付开始日（同一行） -->
+      <div class="form-row">
+        <div class="form-group w-sm">
+          <label class="required">年利率 (%)</label>
+          <input type="text" id="annualRate" name="annualRate" oninput="formatRate(this); calcTrade()" onblur="fixRateBlur(this)" placeholder="如 5.00" />
+        </div>
+        <div class="form-group w-xs">
+          <label class="required">期数</label>
+          <input type="text" id="leaseMonths" name="leaseMonths" oninput="onTermsChange(); calcTrade();" placeholder="如 36" />
+        </div>
+        <div class="form-group w-md">
+          <label class="required">租赁开始日</label>
+          <input type="date" id="startDate" name="leaseStartDate" onchange="onDateChange(); calcTrade()" />
+        </div>
+        <div class="form-group w-md">
+          <label class="required">支付开始日</label>
+          <input type="date" id="payStartDate" name="payStartDate" onchange="onDateChange(); calcTrade()" />
+        </div>
+      </div>
+      <!-- 第3行：留购金、保证金、管理费、保证月 -->
+      <div class="form-row">
+        <div class="form-group w-sm">
+          <label class="required">留购金</label>
+          <input type="text" id="retainPrice" name="retainPrice" value="500.00" class="locked" readonly />
+        </div>
+        <div class="form-group w-md">
+          <label>保证金</label>
+          <input type="text" id="deposit" name="deposit" oninput="formatAmount(this); updateGuaranteeMonths();" onblur="fixAmountBlur(this); updateGuaranteeMonths();" placeholder="0.00" />
+        </div>
+        <div class="form-group w-md">
+          <label>管理费</label>
+          <input type="text" id="managementFee" name="managementFee" oninput="formatAmount(this); calcTrade()" onblur="fixAmountBlur(this)" placeholder="0.00" />
+        </div>
+        <div class="form-group w-sm">
+          <label>保证月</label>
+          <input type="text" id="guaranteeMonths" name="guaranteeMonths" readonly />
+        </div>
+      </div>
+      <!-- 第4行：合同金额、租金总额、租赁利息（三个均等宽度，每个宽度=留购金行四框总宽/3） -->
+      <div class="form-row">
+        <div class="form-group" style="flex: 0 0 202px;">
+          <label>合同金额</label>
+          <input type="text" id="contractAmount" readonly />
+        </div>
+        <div class="form-group" style="flex: 0 0 202px;">
+          <label>租金总额</label>
+          <input type="text" id="totalRent" name="totalRent" readonly />
+        </div>
+        <div class="form-group" style="flex: 0 0 202px;">
+          <label>租赁利息</label>
+          <input type="text" id="totalInterest" readonly />
+        </div>
+      </div>
+      <!-- 第6行：勾选项：不均等付款、百元取整 -->
+      <div class="form-row chk-row" style="margin-top: 8px;">
+        <label class="chk-group" style="margin: 0;"><input type="checkbox" id="isUnequalPayment" onchange="toggleUnequalPayment()"> 不均等付款</label>
+        <label class="chk-group" style="margin: 0;"><input type="checkbox" id="isRound100" checked> 百元取整</label>
+      </div>
+
+      <div id="unequalArea">
+        <div class="unequal-hint">填写指定期数的还款金额（元），留空的期数按均等规则自动计算。</div>
+        <div class="unequal-list" id="unequalInputs"></div>
+      </div>
+
+      <button type="button" class="btn-calc" onclick="calculateRent()">📊 租金测算</button>
+
+      <div id="calcResultRow" class="calc-result-row" style="display: none;">
+        <span>✅ 测算完成：</span>
+        <span>租金总额 <b id="displayTotalRent">0.00</b> 元</span>
+        <span>租赁利息 <b id="displayTotalInterest">0.00</b> 元</span>
+        <span>合同金额 <b id="displayContractAmount">0.00</b> 元</span>
+        <span style="color:#64748b; font-size:12px;">（合同金额 = 首付金额 + 租金总额 + 留购金）</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom: 0;">租金支付计划表</div>
+      <div id="calcError" style="color: red; font-size: 13px; margin-top: 10px;"></div>
+      <div class="table-wrap" id="scheduleTableWrap">
+        <table>
+          <thead>
+            <tr><th>期数</th><th>支付日期</th><th>租金</th><th>本金</th><th>利息</th><th>剩余本金</th></tr>
+          </thead>
+          <tbody id="calcTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="actions-bottom">
+      <button type="button" class="btn btn-submit" onclick="submitContractInfo()">📝 录入合同信息</button>
+      <button type="button" class="btn btn-preview" onclick="previewFiles()">📋 预览待下载文件清单</button>
+      <button type="button" class="btn btn-primary" onclick="downloadContract()">下载所有文件(压缩包)</button>
+    </div>
+    
+    <div id="statusMsg" class="status-msg"></div>
+  </form>
+</div>
+
+<!-- 产品编号弹窗：分行输入多个编号 -->
+<div id="productNoModal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <div class="modal-title">输入产品编号</div>
+    <div class="modal-hint">请在下方分行输入每个产品的编号，数量与上方填写的数量一致。</div>
+    <div class="modal-inputs" id="modalInputsContainer"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeProductNoModal()">取消</button>
+      <button type="button" class="btn btn-primary" onclick="submitProductNos()">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 待下载文件清单弹窗 -->
+<div id="fileListModal" class="modal-overlay" style="display: none;">
+  <div class="file-list-modal">
+    <div class="file-list-title">待下载文件清单</div>
+    <div class="file-list-sub">以下文件名将按顺序打包进压缩包（与点击"下载所有文件"的结果一致）</div>
+    <div class="file-list-body" id="fileListBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeFileListModal()">关闭</button>
+      <button type="button" class="btn btn-primary" onclick="closeFileListModal(); downloadContract()">立即下载</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const fmt = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('makeDate').value = today;
+  const currentYear = new Date().getFullYear().toString().slice(-2); // 获取当前年后两位作为编号前缀提示
+
+  let calculatedData = null; 
+
+  // ======== 产品编号弹窗逻辑：数量>1时弹窗分行输入，提交后用"、"合并 ========
+  let productNoList = []; // 保存已输入的产品编号列表
+
+  // ==================== 操作选择：新建合同 / 修改合同 ====================
+  let editLockedType = '';   // 修改合同模式下锁定的合同类型（S/H）
+
+  function isEditMode() {
+    const el = document.querySelector('input[name="opMode"]:checked');
+    return !!el && el.value === 'edit';
+  }
+  function setVal(id, v) {
+    const el = document.getElementById(id);
+    if (el) el.value = (v === null || v === undefined) ? '' : v;
+  }
+  // 存储的日期（yyyy/m/d、yyyy-m-d 等）-> 日期输入框的 yyyy-mm-dd
+  function isoFromStored(s) {
+    if (!s) return '';
+    const str = String(s).trim();
+    let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+    m = str.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    return '';
+  }
+  function ensureOption(sel, value) {
+    if (!sel || !value) return;
+    if (!Array.from(sel.options).some(o => o.value === value)) {
+      const o = document.createElement('option');
+      o.value = value; o.textContent = value;
+      sel.appendChild(o);
+    }
+    sel.value = value;
+  }
+
+  function onContractTypeChange() {
+    const sel = document.getElementById('contractType');
+    if (isEditMode()) { sel.value = editLockedType || sel.value; return; }  // 修改合同：类型随所调取合同固定
+    refreshContractNo();
+    updateRequiredFields();
+  }
+
+  // 切换操作模式
+  function onOpModeChange() {
+    const edit = isEditMode();
+    document.getElementById('editContractRow').style.display = edit ? 'flex' : 'none';
+    const typeSel = document.getElementById('contractType');
+    const noInput = document.getElementById('masterNoInput');
+    if (edit) {
+      editLockedType = typeSel.value || 'S';
+      typeSel.style.pointerEvents = 'none';
+      typeSel.style.background = '#f1f5f9';
+      typeSel.style.color = '#64748b';
+      noInput.value = '';
+      document.getElementById('masterNo').value = '';
+      document.getElementById('contractNoDisplay').value = '';
+      const salesEl = document.getElementById('salesContractNoDisplay');
+      if (salesEl) salesEl.value = '';
+      loadEditContracts();
+    } else {
+      typeSel.style.pointerEvents = '';
+      typeSel.style.background = '';
+      typeSel.style.color = '';
+      const sel = document.getElementById('editContractNo');
+      if (sel) sel.value = '';
+      editLockedType = '';
+      refreshContractNo();
+    }
+  }
+
+  // 拉取 contract 中「未记帐」的编号，填充下拉框
+  async function loadEditContracts() {
+    const sel = document.getElementById('editContractNo');
+    if (!sel) return;
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">请选择合同编号</option>';
+    try {
+      const rows = await fetchFromDB('contract', '合同状态', '未记帐');
+      const list = [];
+      const seen = new Set();
+      (rows || []).forEach(r => {
+        if (String(r['合同状态'] || '').trim() !== '未记帐') return;
+        const no = String(r['编号'] || '').trim();
+        if (!no || seen.has(no)) return;
+        seen.add(no);
+        list.push({ no, text: `${no}｜${String(r['合同类型'] || '')}｜${String(r['承租人'] || '')}｜${String(r['租赁开始日'] || '')}` });
+      });
+      list.sort((a, b) => a.no.localeCompare(b.no));
+      list.forEach(x => {
+        const o = document.createElement('option');
+        o.value = x.no; o.textContent = x.text;
+        sel.appendChild(o);
+      });
+      if (keep && seen.has(keep)) sel.value = keep;
+      if (!list.length) {
+        const o = document.createElement('option');
+        o.value = ''; o.textContent = '（暂无未记帐合同）';
+        sel.appendChild(o);
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+
+  // 修改合同：把表单恢复为初始空白状态，避免残留上一份合同的内容
+  function clearContractFormForLoad() {
+    setVal('lesseeNameInput', '');
+    clearLesseeSyncedFields();
+    const nat = document.getElementById('lesseeNature');
+    if (nat) nat.value = '企业';
+    toggleLesseeLegalRep();
+    renderGuarantors([{ type: '企业', code: 'DB 新增' }]);
+    const hg = document.getElementById('hasGuarantor');
+    if (hg) hg.checked = false;
+    toggleGuarantor();
+    const sn = document.getElementById('sellerNameSelect');
+    if (sn) sn.value = '';
+    setVal('sellerAddress', ''); setVal('sellerShortName', '卖方新增');
+    const hsg = document.getElementById('hasSellerGuarantee');
+    if (hsg) hsg.checked = false;
+    toggleSellerGuarantee();
+    ['manufacturerSelect', 'productNameSelect', 'modelSelect'].forEach(id => setVal(id, ''));
+    const accEl = document.querySelector('[name="accessories"]');
+    if (accEl) accEl.value = '无';
+    setVal('quantityInput', '1'); onQuantityChange();
+    productNoList = []; setVal('productNoDisplay', '');
+    setVal('deliveryAddress', ''); setVal('salesContractNoDisplay', '');
+    setVal('equipAmount', ''); setVal('downPayment', ''); setVal('downPaymentRatio', '');
+    setVal('loanAmount', ''); setVal('annualRate', ''); setVal('leaseMonths', '');
+    setVal('startDate', ''); setVal('payStartDate', ''); setVal('retainPrice', '500.00');
+    setVal('deposit', ''); setVal('managementFee', ''); setVal('guaranteeMonths', '');
+    setVal('contractAmount', ''); setVal('totalRent', ''); setVal('totalInterest', '');
+    setVal('displayTotalRent', '0.00'); setVal('displayTotalInterest', '0.00'); setVal('displayContractAmount', '0.00');
+    const iu = document.getElementById('isUnequalPayment');
+    if (iu) iu.checked = false;
+    const ir = document.getElementById('isRound100');
+    if (ir) ir.checked = true;
+    document.getElementById('unequalInputs').innerHTML = '';
+    document.getElementById('unequalArea').style.display = 'none';
+    const w = document.getElementById('scheduleTableWrap');
+    if (w) w.style.display = 'none';
+    const cr = document.getElementById('calcResultRow');
+    if (cr) cr.style.display = 'none';
+    const ce = document.getElementById('calcError');
+    if (ce) ce.innerText = '';
+    calculatedData = null;
+  }
+
+  // 选择编号后：从 contract 调取信息，并联动 customer / guarantor / seller / manufacturer / product / data
+  async function onEditContractSelect() {
+    const sel = document.getElementById('editContractNo');
+    const no = (sel && sel.value || '').trim();
+    if (!no) return;
+    clearContractFormForLoad();
+    let row = null;
+    try {
+      const rows = await fetchFromDB('contract', '编号', no);
+      row = (rows || []).find(r => String(r['编号'] || '').trim() === no) || null;
+    } catch (e) { alert('读取合同失败：' + e.message); return; }
+    if (!row) { alert('未找到编号为 ' + no + ' 的合同记录。'); return; }
+
+    // ---- 1) 制作流程与业务类型 ----
+    const typeCode = String(row['合同类型'] || '').indexOf('售后回租') > -1 ? 'H' : 'S';
+    editLockedType = typeCode;
+    setVal('contractType', typeCode);
+    setVal('masterNoInput', no);
+    setVal('masterNo', no);
+    const makeIso = isoFromStored(row['合同制作日']);
+    if (makeIso) setVal('makeDate', makeIso);
+    setVal('maker', row['合同制作人'] || '');
+    updateRequiredFields();     // 应用 S/H 的锁定、显隐与必填规则
+    updateContractNo();         // 合同号 / 买卖合同编号
+
+    // ---- 2) 承租人信息：合同里的客户代码 -> customer 明细 ----
+    setVal('customerCode', row['客户代码'] || 'CD 新增');
+    setVal('lesseeNameInput', row['承租人'] || '');
+    if (row['客户代码']) {
+      try {
+        const cr = await fetchFromDB('customer', '客户代码', row['客户代码']);
+        const c = (cr || []).find(x => String(x['客户代码'] || '').trim() === String(row['客户代码']).trim()) || cr[0];
+        if (c) {
+          setVal('lesseeId', c['承租人证件号'] || '');
+          setVal('lesseeAddress', c['承租人地址'] || '');
+          setVal('lesseeZip', c['承租人邮编'] || '');
+          setVal('lesseePhone', c['承租人电话'] || '');
+          setVal('legalRepName', c['法人姓名'] || '');
+          setVal('legalRepId', c['法人证件号'] || '');
+          setVal('legalRepPhone', c['法人电话'] || '');
+          setVal('contactName', c['联络人姓名'] || '');
+          setVal('contactPhone', c['联络人电话'] || '');
+          setVal('contactTitle', c['联络人职位'] || '');
+          setVal('paymentManager', c['付款负责人'] || '');
+          const nat = document.getElementById('lesseeNature');
+          if (nat) nat.value = (String(c['性质'] || '').indexOf('个人') > -1) ? '个人' : '企业';
+          toggleLesseeLegalRep();
+        }
+      } catch (e) { /* 忽略 */ }
+    }
+
+    // ---- 3) 担保人信息：第三方担保否 + 担保人代码1..5 -> guarantor ----
+    const hasG = String(row['第三方担保否'] || '').trim() === '有';
+    const hgEl = document.getElementById('hasGuarantor');
+    if (hgEl) hgEl.checked = hasG;
+    toggleGuarantor();
+    if (hasG) {
+      const codes = [row['担保人代码1'], row['担保人代码2'], row['担保人代码3'], row['担保人代码4'], row['担保人代码5']]
+        .map(x => String(x || '').trim()).filter(Boolean);
+      const gList = [];
+      for (const code of codes) {
+        let g = { type: '企业', code: code };
+        try {
+          const gr = await fetchFromDB('guarantor', '担保人代码', code);
+          const rec = (gr || []).find(x => String(x['担保人代码'] || '').trim() === code) || gr[0];
+          if (rec) {
+            g = {
+              name: rec['担保人/公司名'] || '',
+              type: (String(rec['担保人性质'] || '').indexOf('个人') > -1) ? '个人' : '企业',
+              code: rec['担保人代码'] || code,
+              id: rec['担保人证件号/统一代码'] || '',
+              address: rec['担保人/公司联系地址'] || '',
+              phone: rec['担保人联系电话'] || '',
+              legalRep: rec['担保法人姓名'] || '',
+              contactName: rec['担保联络人姓名'] || '',
+              contactPhone: rec['担保联络人电话'] || ''
+            };
+          }
+        } catch (e) { /* 忽略 */ }
+        gList.push(g);
+      }
+      if (gList.length) renderGuarantors(gList);
+    }
+
+    // ---- 4) 卖方信息：卖方简称 -> seller（售后回租无卖方）----
+    const sellerShort = String(row['卖方简称'] || '').trim();
+    if (sellerShort) {
+      try {
+        const sr = await fetchFromDB('seller', '卖方简称', sellerShort);
+        const s = (sr || []).find(x => String(x['卖方简称'] || '').trim() === sellerShort) || sr[0];
+        if (s) {
+          setVal('sellerShortName', s['卖方简称'] || sellerShort);
+          ensureOption(document.getElementById('sellerNameSelect'), s['卖方名称'] || '');
+          setVal('sellerAddress', s['卖方地址'] || '');
+        }
+      } catch (e) { /* 忽略 */ }
+    }
+    // 保证协议编号有无
+    const gan = String(row['保证协议编号'] || '').trim();
+    const hsgEl = document.getElementById('hasSellerGuarantee');
+    if (hsgEl) hsgEl.checked = !!gan && gan !== '无';
+    toggleSellerGuarantee();
+    if (gan && gan !== '无') setVal('guaranteeAgreementNo', gan);
+
+    // ---- 5) 设备信息 ----
+    const pName = String(row['产品名称'] || '').trim();
+    const model = String(row['型号'] || '').trim();
+    if (pName || model) {
+      let mfr = '';
+      try {
+        const mr = await fetchFromDB('manufacturer', '产品名称', pName || model);
+        const cand = (mr || []).filter(x => String(x['产品名称'] || '').trim() === pName && String(x['型号'] || '').trim() === model);
+        const rec = cand[0] || (mr || []).find(x => String(x['产品名称'] || '').trim() === pName) || (mr || [])[0];
+        if (rec) mfr = String(rec['制造商'] || '').trim();
+      } catch (e) { /* 忽略 */ }
+      const mfrSel = document.getElementById('manufacturerSelect');
+      if (mfr) { ensureOption(mfrSel, mfr); await onManufacturerChange(pName, model); }
+    }
+    const accEl2 = document.querySelector('[name="accessories"]');
+    if (accEl2) accEl2.value = String(row['附属品'] || '').trim() || '无';
+    setVal('quantityInput', String(row['数量'] || 1));
+    onQuantityChange();
+    // 产品编号：含「组合-」时从 product 调取真实编号串
+    let pno = String(row['产品编号'] || '').trim();
+    if (pno.indexOf('组合-') > -1) {
+      try {
+        const pr = await fetchFromDB('product', '编号', no);
+        const rec = (pr || []).find(x => String(x['编号'] || '').trim() === no);
+        if (rec && String(rec['产品编号'] || '').trim()) pno = String(rec['产品编号']).trim();
+      } catch (e) { /* 忽略 */ }
+    }
+    productNoList = pno ? pno.split('、').map(s => s.trim()).filter(Boolean) : [];
+    setVal('productNoDisplay', pno);
+    setVal('deliveryAddress', row['交付地'] || '');
+    setVal('salesContractNoDisplay', row['买卖/转卖合同编号'] || '');
+
+    // ---- 6) 合同与交易条件信息 ----
+    const money = (v) => (v !== null && v !== undefined && v !== '') ? fmt.format(Number(v)) : '';
+    setVal('equipAmount', money(row['设备金额']));
+    setVal('downPayment', money(row['首付金额']));
+    setVal('annualRate', (row['利率'] !== null && row['利率'] !== undefined && row['利率'] !== '') ? (Number(row['利率']) * 100).toFixed(2) : '');
+    setVal('leaseMonths', (row['期数'] !== null && row['期数'] !== undefined && row['期数'] !== '') ? String(row['期数']) : '');
+    setVal('startDate', isoFromStored(row['租赁开始日']));
+    setVal('retainPrice', (row['留购金'] !== null && row['留购金'] !== undefined && row['留购金'] !== '') ? fmt.format(Number(row['留购金'])) : '500.00');
+    setVal('deposit', money(row['保证金']));
+    setVal('managementFee', money(row['管理费']));
+    setVal('totalInterest', money(row['租赁利息']));
+    setVal('contractAmount', money(row['合同金额']));
+    calcTrade();
+
+    // ---- 7) data 表：支付开始日、百元取整、不均等期次金额 ----
+    try {
+      const dr = await fetchFromDB('data', '编号', no);
+      const d = (dr || []).find(x => String(x['编号'] || '').trim() === no);
+      if (d) {
+        setVal('payStartDate', isoFromStored(d['支付开始日']));
+        const ir = document.getElementById('isRound100');
+        if (ir) ir.checked = (String(d['百元取整否'] || '').trim() !== '否');
+        const unequalVals = {};
+        let hasUnequal = false;
+        for (let i = 1; i <= 60; i++) {
+          const v = d['第' + i + '期'];
+          if (v !== null && v !== undefined && String(v).trim() !== '') { unequalVals[i] = String(v).trim(); hasUnequal = true; }
+        }
+        const iu = document.getElementById('isUnequalPayment');
+        if (iu) iu.checked = hasUnequal;
+        document.getElementById('unequalArea').style.display = hasUnequal ? 'block' : 'none';
+        if (hasUnequal) {
+          onTermsChange();
+          Object.keys(unequalVals).forEach(i => {
+            const inp = document.querySelector('#unequalInputs input[data-idx="' + i + '"]');
+            if (inp) { const n = Number(unequalVals[i]); inp.value = isNaN(n) ? '' : fmt.format(n); }
+          });
+        }
+      }
+    } catch (e) { /* data 表可能尚未创建 */ }
+
+    // ---- 8) 租金测算 ----
+    calculateRent();
+    setStatus('✅ 已调取编号 ' + no + ' 的合同信息，请核对修改后下载（将覆盖数据库原记录）。', 'ok');
+  }
+
+  // 写入 / 更新 data 表（按编号）：先读现有行合并，避免覆盖其它页面写入的字段
+  async function writeDataRow(no, fields) {
+    if (!no) return { success: false, message: '无编号' };
+    let existing = null, key = null;
+    try {
+      const rows = await fetchFromDB('data', '编号', no);
+      const hit = (rows || []).find(x => String(x['编号'] || '').trim() === no);
+      if (hit) {
+        existing = hit;
+        key = (hit['__key'] !== undefined && hit['__key'] !== null) ? hit['__key'] : hit['编号'];
+      }
+    } catch (e) { /* data 表不存在或无记录 */ }
+    const merged = Object.assign({}, existing || {}, { '编号': no }, fields);
+    const body = { table: 'data', data: merged };
+    if (key !== null && key !== undefined && key !== '') body.key = key;
+    const res = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await res.json().catch(() => ({ success: false, message: '返回解析失败' }));
+  }
+
+
+  // 页面初始化
+  document.addEventListener('DOMContentLoaded', function() {
+    // 默认渲染第1担保人分块（隐藏状态下先备好，勾选后即可录入）
+    renderGuarantors([{ type: '企业', code: 'DB 新增' }]);
+    updateRequiredFields();
+    updateContractNo();
+    onQuantityChange();
+    lockLesseeFields();
+    toggleLesseeLegalRep();
+    renderSellerOptions();
+    renderManufacturerOptions();
+    refreshContractNo();
+    ensureFilenameLoaded();   // 预热模板配置表
+    // 买卖合同/转让协议编号始终为只读，应用只读样式
+    const salesEl = document.getElementById('salesContractNoDisplay');
+    if (salesEl) {
+      salesEl.style.background = '#f1f5f9';
+      salesEl.style.color = '#64748b';
+      salesEl.style.cursor = 'not-allowed';
+    }
+  });
+
+  // 数量变更时更新提示
+  function onQuantityChange() {
+    let qty = parseInt(document.getElementById('quantityInput').value) || 1;
+    qty = Math.max(1, Math.min(qty, 100));
+    document.getElementById('quantityInput').value = qty;
+    const displayInput = document.getElementById('productNoDisplay');
+    
+    if (qty <= 1) {
+      // 数量=1时，直接输入即可，不需要弹窗
+      displayInput.placeholder = '请输入产品编号';
+      displayInput.readOnly = false;
+      displayInput.style.background = '#fff';
+      displayInput.style.cursor = 'text';
+      displayInput.oninput = function() {
+        productNoList = this.value ? [this.value.trim()] : [];
+      };
+      productNoList = displayInput.value ? [displayInput.value.trim()] : [];
+    } else {
+      // 数量>1时，点击弹窗输入
+      displayInput.placeholder = `数量为${qty}个，点击此处弹窗输入多个编号`;
+      displayInput.readOnly = true;
+      displayInput.style.background = '#f8fafc';
+      displayInput.style.cursor = 'pointer';
+      displayInput.oninput = null;
+    }
+  }
+
+  // 打开产品编号弹窗
+  function openProductNoModal() {
+    const qty = parseInt(document.getElementById('quantityInput').value) || 1;
+    if (qty <= 1) {
+      // 数量=1时不弹窗，直接让输入框可编辑
+      const displayInput = document.getElementById('productNoDisplay');
+      displayInput.readOnly = false;
+      displayInput.style.background = '#fff';
+      displayInput.focus();
+      return;
+    }
+
+    const container = document.getElementById('modalInputsContainer');
+    container.innerHTML = '';
+    // 根据已保存的编号生成输入框，数量不足的补空
+    for (let i = 0; i < qty; i++) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = `第${i+1}个产品编号`;
+      input.value = productNoList[i] || '';
+      container.appendChild(input);
+    }
+    document.getElementById('productNoModal').style.display = 'flex';
+    // 默认聚焦第一个输入框
+    setTimeout(() => container.querySelector('input')?.focus(), 100);
+  }
+
+  // 关闭弹窗
+  function closeProductNoModal() {
+    document.getElementById('productNoModal').style.display = 'none';
+  }
+
+  // 提交编号，合并后填入显示框
+  function submitProductNos() {
+    const inputs = document.getElementById('modalInputsContainer').querySelectorAll('input');
+    productNoList = [];
+    inputs.forEach(inp => {
+      const val = inp.value.trim();
+      if (val) productNoList.push(val);
+    });
+    const merged = productNoList.join('、');
+    document.getElementById('productNoDisplay').value = merged;
+    closeProductNoModal();
+  }
+
+  // 点击弹窗外部关闭
+  document.getElementById('productNoModal').addEventListener('click', function(e) {
+    if (e.target === this) closeProductNoModal();
+  });
+
+  // ======== 编号自动取号：按「合同类型 + 合同制作日年份」在 contract 中取最大顺序 +1 ========
+  // 编号规则：业务代码(S/H) + 年份后两位 + 3位顺序号，如 S26008
+  async function refreshContractNo() {
+    if (isEditMode()) { updateContractNo(); return; }   // 修改合同：编号固定，不自动取号
+    const input = document.getElementById('masterNoInput');
+    if (!input) return;
+    const contractType = document.getElementById('contractType').value || 'S';
+    const makeDate = document.getElementById('makeDate').value || '';
+    const ym = makeDate.match(/(\d{4})/);
+    const year = ym ? ym[1] : String(new Date().getFullYear());
+    try {
+      const res = await fetch(`/api/contract/next-no?type=${encodeURIComponent(contractType)}&year=${encodeURIComponent(year)}`);
+      const d = await res.json();
+      if (d && d.success && d.no) input.value = d.no;
+    } catch (e) { /* 接口不可用时保持原值，不阻塞填写 */ }
+    updateContractNo();
+  }
+
+  // ======== 承租人信息：仅「承租人」可录入，其余输入框锁定（内容由「同步」带出）========
+  function lockLesseeFields() {
+    ['customerCode', 'lesseeId', 'lesseePhone', 'lesseeAddress', 'lesseeZip',
+     'legalRepName', 'legalRepId', 'legalRepPhone',
+     'contactName', 'contactPhone', 'contactTitle', 'paymentManager'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.tagName === 'INPUT') {
+        el.readOnly = true;
+        el.style.background = '#f1f5f9';
+        el.style.color = '#64748b';
+        el.style.cursor = 'not-allowed';
+      }
+    });
+  }
+
+  // 性质为企业时法人信息必填；为个人时取消必填（去掉 *）
+  function toggleLesseeLegalRep() {
+    const natureSel = document.getElementById('lesseeNature');
+    const isPersonal = !!(natureSel && natureSel.value === '个人');
+    ['legalRepName', 'legalRepId', 'legalRepPhone'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const g = el.closest('.form-group');
+      const lb = g ? g.querySelector('label') : null;
+      if (lb) { if (isPersonal) lb.classList.remove('required'); else lb.classList.add('required'); }
+    });
+  }
+
+  // 取某表某字段全部去重取值（下拉框数据源）
+  async function fetchColumn(table, field) {
+    const res = await fetch(`/api/column?table=${encodeURIComponent(table)}&field=${encodeURIComponent(field)}`);
+    let d = null;
+    try { d = await res.json(); } catch (e) { d = null; }
+    if (!res.ok || !d || !d.success) throw new Error((d && d.message) || `读取字段「${field}」失败`);
+    return d.values || [];
+  }
+
+  // 填充下拉框：首项为提示项，preselect 指定默认选中值
+  function fillSelect(sel, values, preselect) {
+    if (!sel) return;
+    const cur = (preselect !== undefined && preselect !== null) ? preselect : sel.value;
+    sel.innerHTML = '<option value="">请选择</option>' +
+      (values || []).map(v => `<option value="${escAttr(v)}">${escAttr(v)}</option>`).join('');
+    if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur;
+  }
+
+  // ======== 卖方名称下拉：列表取 seller 的卖方名称，选择后带出卖方地址、卖方简称 ========
+  async function renderSellerOptions() {
+    const sel = document.getElementById('sellerNameSelect');
+    if (!sel) return;
+    try { fillSelect(sel, await fetchColumn('seller', '卖方名称'), sel.value); } catch (e) { /* 忽略 */ }
+    if (sel.value) onSellerChange();
+  }
+
+  async function onSellerChange() {
+    const sel = document.getElementById('sellerNameSelect');
+    const addrEl = document.getElementById('sellerAddress');
+    const shortEl = document.getElementById('sellerShortName');
+    if (!sel) return;
+    const name = sel.value;
+    if (!name) {
+      if (addrEl) addrEl.value = '';
+      if (shortEl) shortEl.value = '卖方新增';
+      return;
+    }
+    try {
+      const rows = await fetchFromDB('seller', '卖方名称', name);
+      const rec = rows.find(r => normName(r['卖方名称']) === normName(name)) || rows[0];
+      if (rec) {
+        if (addrEl) addrEl.value = rec['卖方地址'] || '';
+        if (shortEl) shortEl.value = rec['卖方简称'] || '卖方新增';
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+
+  // ======== 设备信息：制造商、产品名称、型号三级联动（数据源 manufacturer 表）========
+  async function renderManufacturerOptions() {
+    const sel = document.getElementById('manufacturerSelect');
+    if (!sel) return;
+    try { fillSelect(sel, await fetchColumn('manufacturer', '制造商'), sel.value); } catch (e) { /* 忽略 */ }
+  }
+
+  async function onManufacturerChange(preName, preModel) {
+    const mfrSel = document.getElementById('manufacturerSelect');
+    const nameSel = document.getElementById('productNameSelect');
+    const modelSel = document.getElementById('modelSelect');
+    if (!mfrSel || !nameSel || !modelSel) return;
+    fillSelect(nameSel, [], preName || '');
+    fillSelect(modelSel, [], preModel || '');
+    const mfr = mfrSel.value;
+    if (!mfr) return;
+    try {
+      const rows = await fetchFromDB('manufacturer', '制造商', mfr);
+      const names = Array.from(new Set(rows.map(r => r['产品名称']).filter(Boolean)));
+      fillSelect(nameSel, names, preName || '');
+      await onProductNameChange(preModel, rows);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  async function onProductNameChange(preModel, rows) {
+    const mfrSel = document.getElementById('manufacturerSelect');
+    const nameSel = document.getElementById('productNameSelect');
+    const modelSel = document.getElementById('modelSelect');
+    if (!mfrSel || !nameSel || !modelSel) return;
+    const mfr = mfrSel.value;
+    const pn = nameSel.value;
+    fillSelect(modelSel, [], preModel || '');
+    if (!mfr || !pn) return;
+    try {
+      const list = rows || await fetchFromDB('manufacturer', '制造商', mfr);
+      const models = list.filter(r => normName(r['产品名称']) === normName(pn)).map(r => r['型号']).filter(Boolean);
+      fillSelect(modelSel, Array.from(new Set(models)), preModel || '');
+    } catch (e) { /* 忽略 */ }
+  }
+
+  // 新增设备信息：在 manufacturer 表新增（提交时由后端校验 制造商+产品名称+型号 组合唯一）
+  // 打开时自动带入页面已选/已填的制造商、产品名称、型号；提交后反填回页面
+  function openNewManufacturerDialog() {
+    const curMfr = document.getElementById('manufacturerSelect').value || '';
+    const curPn = document.getElementById('productNameSelect').value || '';
+    const curModel = document.getElementById('modelSelect').value || '';
+    const prefill = {};
+    if (curMfr) prefill['制造商'] = curMfr;
+    if (curPn) prefill['产品名称'] = curPn;
+    if (curModel) prefill['型号'] = curModel;
+    openNewRecordDialog('manufacturer', prefill, async (saved) => {
+      if (!saved) return;
+      await renderManufacturerOptions();
+      const mfrSel = document.getElementById('manufacturerSelect');
+      if (mfrSel && saved['制造商']) {
+        mfrSel.value = saved['制造商'];
+        // 级联填充产品名称下拉，并选中刚新增的产品名称/型号
+        await onManufacturerChange(saved['产品名称'], saved['型号']);
+      }
+    });
+  }
+
+  // 根据合同类型更新必填项（新机租赁时联络人职位、付款负责人非必填），并刷新编号提示
+  // 售后回租(H)与新机租赁(S)在编号规则、字段显隐、必填、模块标题上的差异统一在这里处理
+  function updateRequiredFields() {
+    const contractType = document.getElementById('contractType').value;
+    const contactTitleLabel = document.getElementById('contactTitleLabel');
+    const paymentManagerLabel = document.getElementById('paymentManagerLabel');
+
+    if (contractType === 'S') { // 新机租赁
+      contactTitleLabel.classList.remove('required');
+      paymentManagerLabel.classList.remove('required');
+    } else { // 售后回租，所有必填
+      contactTitleLabel.classList.add('required');
+      paymentManagerLabel.classList.add('required');
+    }
+
+    // ======== 代理店类型下拉：仅售后回租时显示 ========
+    const agencyGroup = document.getElementById('agencyTypeGroup');
+    if (agencyGroup) {
+      agencyGroup.style.display = (contractType === 'H') ? 'flex' : 'none';
+    }
+
+    // ======== 卖方信息区域：新机租赁仅「卖方名称」可填，其余锁定；售后回租全部锁定，不能填写 ========
+    const sellerNameSel = document.getElementById('sellerNameSelect');
+    const sellerNameLabel = document.getElementById('sellerNameLabel');
+    const sellerAddressInput = document.getElementById('sellerAddress');
+    const sellerGuaranteeChk = document.getElementById('hasSellerGuarantee');
+    if (sellerNameSel) {
+      sellerNameSel.disabled = (contractType === 'H');
+      sellerNameSel.style.background = (contractType === 'H') ? '#f1f5f9' : '';
+      sellerNameSel.style.color = (contractType === 'H') ? '#64748b' : '';
+      sellerNameSel.style.cursor = (contractType === 'H') ? 'not-allowed' : '';
+    }
+    if (sellerNameLabel) {
+      if (contractType === 'S') sellerNameLabel.classList.add('required');
+      else sellerNameLabel.classList.remove('required');
+    }
+    if (sellerAddressInput) sellerAddressInput.readOnly = true;
+    if (sellerGuaranteeChk) {
+      if (contractType === 'H') {
+        sellerGuaranteeChk.checked = false;
+        sellerGuaranteeChk.disabled = true;
+      } else {
+        sellerGuaranteeChk.disabled = false;
+      }
+    }
+    toggleSellerGuarantee();
+
+    // ======== 首付金额：售后回租(H)时锁定，默认填0 ========
+    const downPaymentInput = document.getElementById('downPayment');
+    if (downPaymentInput) {
+      if (contractType === 'H') {
+        downPaymentInput.value = '0.00';
+        downPaymentInput.readOnly = true;
+        downPaymentInput.classList.add('locked');
+        downPaymentInput.style.background = '#fef3c7';
+        downPaymentInput.style.color = '#92400e';
+        downPaymentInput.style.cursor = 'not-allowed';
+        calcTrade();
+      } else {
+        downPaymentInput.readOnly = false;
+        downPaymentInput.classList.remove('locked');
+        downPaymentInput.style.background = '';
+        downPaymentInput.style.color = '';
+        downPaymentInput.style.cursor = '';
+      }
+    }
+
+    // ======== 产品编号必填：仅售后回租时必填 ========
+    const productNoLabel = document.getElementById('productNoLabel');
+    if (productNoLabel) {
+      if (contractType === 'H') productNoLabel.classList.add('required');
+      else productNoLabel.classList.remove('required');
+    }
+
+    // ======== 第三方担保：售后回租 + 承租人性质为代理店时锁死，不能选择 ========
+    toggleGuarantor();
+
+    // 刷新合同号、买卖合同编号
+    updateContractNo();
+    // 刷新主合同模板选择
+    updateMainContractTpl();
+  }
+
+  // 编号校验：用户手动输入完整6位（首字母H/S + 5位数字），提交前校验首字母与合同类型匹配
+  function validateMasterNo() {
+    const input = document.getElementById('masterNoInput');
+    const contractType = document.getElementById('contractType').value;
+    let val = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); // 只保留字母数字，自动转大写
+    if (val.length > 6) val = val.slice(0, 6);
+    input.value = val;
+
+    // 长度不足6位或首位不是对应业务代码时，标红提醒；不阻止输入
+    if (val.length === 6 && val.charAt(0) === contractType) {
+      input.style.borderColor = '';
+      input.title = '';
+    } else if (val.length > 0) {
+      input.style.borderColor = '#f59e0b'; // 橙色警告
+      input.title = `首位应为${contractType}，共6位，如 ${contractType}${currentYear}001`;
+    } else {
+      input.style.borderColor = '';
+      input.title = '';
+    }
+  }
+
+  // ======== 担保人逻辑：支持多担保人（第1担保人、第2担保人…）========
+  // 字段 id 规则：第1担保人沿用原名；第 n(>=2) 担保人加序号后缀，如 guarantorNameInput2
+  let guarantorCount = 1;
+  function gid(base, idx) { return idx <= 1 ? base : base + idx; }
+
+  function escAttr(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // 单个担保人分块的 HTML
+  function buildGuarantorBlock(idx, d) {
+    d = d || {};
+    const isLast = (idx === guarantorCount);
+    const gType = (d.type === '个人') ? '个人' : '企业';
+    const legalRepDisabled = (gType === '个人');
+    const wrap = document.createElement('div');
+    wrap.className = 'guarantor-block';
+    wrap.dataset.idx = idx;
+    wrap.innerHTML = `
+      <div class="guarantor-block-title">第${idx}担保人</div>
+      <div class="form-row">
+        <div class="form-group w-xl">
+          <label class="required">担保人/公司名</label>
+          <input type="text" id="${gid('guarantorNameInput', idx)}" value="${escAttr(d.name)}" style="padding-right: 60px;" oninput="clearGuarantorSyncedFields(${idx})" />
+          <button type="button" class="btn-sync" onclick="syncGuarantorInfo(${idx})">🔄 同步</button>
+        </div>
+        <div class="form-group w-md">
+          <label class="required">担保人性质</label>
+          <select id="${gid('guarantorType', idx)}" onchange="toggleGuarantorLegalRep(${idx})">
+            <option value="企业"${gType === '企业' ? ' selected' : ''}>企业</option>
+            <option value="个人"${gType === '个人' ? ' selected' : ''}>个人</option>
+          </select>
+        </div>
+        <div class="form-group w-sm">
+          <label>担保人代码</label>
+          <input type="text" id="${gid('guarantorCode', idx)}" readonly value="${escAttr(d.code || 'DB 新增')}" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group w-lg">
+          <label class="required">担保人证件号/统一代码</label>
+          <input type="text" id="${gid('guarantorId', idx)}" value="${escAttr(d.id)}" readonly />
+        </div>
+        <div class="form-group w-xl">
+          <label class="required">担保人/公司联系地址</label>
+          <input type="text" id="${gid('guarantorAddress', idx)}" value="${escAttr(d.address)}" readonly />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">担保人联系电话</label>
+          <input type="text" id="${gid('guarantorPhone', idx)}" value="${escAttr(d.phone)}" readonly />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label id="${gid('guarantorLegalRepLabel', idx)}" class="required">担保法人姓名</label>
+          <input type="text" id="${gid('guarantorLegalRep', idx)}" value="${escAttr(d.legalRep)}"${legalRepDisabled ? ' disabled placeholder="个人担保无需填写"' : ' readonly'} />
+        </div>
+        <div class="form-group w-md">
+          <label class="required">担保联络人姓名</label>
+          <input type="text" id="${gid('guarantorContactName', idx)}" value="${escAttr(d.contactName)}" readonly />
+        </div>
+        <div class="form-group w-lg">
+          <label class="required">担保联络人电话</label>
+          <input type="text" id="${gid('guarantorContactPhone', idx)}" value="${escAttr(d.contactPhone)}" readonly />
+        </div>
+        ${isLast ? `<div class="form-group" style="flex: 0 0 auto; display:flex; gap:8px;"><button type="button" class="btn-add-guarantor" onclick="addGuarantor()">＋ 追加担保人</button>${guarantorCount > 1 ? '<button type="button" class="btn-cancel-guarantor" onclick="removeLastGuarantor()">× 取消</button>' : ''}</div>` : ''}
+      </div>
+    `;
+    return wrap;
+  }
+
+  // 采集当前页面已录入的担保人列表
+  function readGuarantors() {
+    const arr = [];
+    for (let i = 1; i <= guarantorCount; i++) {
+      const v = base => { const el = document.getElementById(gid(base, i)); return el ? el.value : ''; };
+      const sel = document.getElementById(gid('guarantorType', i));
+      arr.push({
+        name: v('guarantorNameInput'),
+        type: sel ? sel.value : '企业',
+        code: v('guarantorCode'),
+        id: v('guarantorId'),
+        address: v('guarantorAddress'),
+        phone: v('guarantorPhone'),
+        legalRep: v('guarantorLegalRep'),
+        contactName: v('guarantorContactName'),
+        contactPhone: v('guarantorContactPhone')
+      });
+    }
+    return arr;
+  }
+
+  // 按数据渲染全部分块
+  function renderGuarantors(list) {
+    guarantorCount = Math.max(1, list.length);
+    const c = document.getElementById('guarantorList');
+    c.innerHTML = '';
+    list.forEach((d, i) => c.appendChild(buildGuarantorBlock(i + 1, d)));
+    for (let i = 1; i <= guarantorCount; i++) toggleGuarantorLegalRep(i);
+  }
+
+  // 追加一个担保人（追加按钮始终位于最后一个担保人的「担保联络人电话」右侧）
+  function addGuarantor() {
+    const list = readGuarantors();
+    list.push({ type: '企业', code: 'DB 新增' });
+    renderGuarantors(list);
+    const el = document.getElementById(gid('guarantorNameInput', guarantorCount));
+    if (el) {
+      try { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    }
+  }
+
+  // 取消/撤回：移除最后一个追加的担保人（至少保留1个）
+  function removeLastGuarantor() {
+    if (guarantorCount <= 1) return;
+    const list = readGuarantors();
+    list.pop();
+    renderGuarantors(list);
+  }
+
+  // 个人担保时禁用担保法人姓名（按担保人序号，默认第1担保人）
+  function toggleGuarantorLegalRep(idx) {
+    idx = idx || 1;
+    const typeEl = document.getElementById(gid('guarantorType', idx));
+    const legalRepInput = document.getElementById(gid('guarantorLegalRep', idx));
+    const legalRepLabel = document.getElementById(gid('guarantorLegalRepLabel', idx));
+    if (!typeEl || !legalRepInput) return;
+    if (typeEl.value === '个人') {
+      legalRepInput.disabled = true;
+      legalRepInput.value = '';
+      legalRepInput.placeholder = '个人担保无需填写';
+      if (legalRepLabel) legalRepLabel.classList.remove('required');
+    } else {
+      legalRepInput.disabled = false;
+      legalRepInput.placeholder = '';
+      if (legalRepLabel) legalRepLabel.classList.add('required');
+    }
+  }
+
+  // 售后回租 + 承租人性质为代理店时，第三方担保锁死（不能选择）
+  function isGuarantorLocked() {
+    const ct = document.getElementById('contractType').value;
+    const atEl = document.getElementById('agencyType');
+    const at = atEl ? atEl.value : '';
+    return ct === 'H' && at === '代理店';
+  }
+
+  // ======== 原页面逻辑保留 ========
+  // 完整编号 = 用户完整输入的6位字符串（首字母H/S+yy+000）
+  // 新机租赁(S)：合同号 = 编号-1，买卖合同编号 = 同编号
+  // 售后回租(H)：合同号 = 同编号，买卖合同/转让协议合同编号 = 业务代码H+Z+yy+000（即把首字母替换为 HZ）
+  function updateContractNo() {
+    const fullNo = (document.getElementById('masterNoInput').value || '').trim().toUpperCase();
+    const contractType = document.getElementById('contractType').value;
+    document.getElementById('masterNo').value = fullNo;
+
+    let contractNoVal = '';
+    let salesContractNoVal = '';
+    if (fullNo) {
+      if (contractType === 'S') {
+        // 新机租赁：合同号 = 编号-1；买卖合同编号 = 同编号
+        contractNoVal = `${fullNo}-1`;
+        salesContractNoVal = fullNo;
+      } else {
+        // 售后回租：合同号 = 同编号；买卖合同/转让协议合同编号 = HZyy000（首字母H -> HZ）
+        contractNoVal = fullNo;
+        if (fullNo.charAt(0) === 'H' && fullNo.length >= 2) {
+          salesContractNoVal = 'HZ' + fullNo.slice(1);
+        } else {
+          // 首位不是 H（例如编号还没补全），兜底按规则拼成 HZ+剩余
+          salesContractNoVal = 'HZ' + fullNo.slice(1);
+        }
+      }
+    }
+    document.getElementById('contractNoDisplay').value = contractNoVal;
+    const salesEl = document.getElementById('salesContractNoDisplay');
+    if (salesEl) salesEl.value = salesContractNoVal;
+
+    // 同步更新保证协议编号（若已勾选卖方担保）
+    toggleSellerGuarantee();
+  }
+
+  function toggleGuarantor() {
+    const section = document.getElementById('guarantorSection');
+    const chk = document.getElementById('hasGuarantor');
+    // 售后回租 + 承租人性质为代理店：第三方担保锁死，不能选择
+    if (isGuarantorLocked()) {
+      chk.checked = false;
+      chk.disabled = true;
+      section.style.display = 'none';
+      return;
+    }
+    chk.disabled = false;
+    section.style.display = chk.checked ? 'block' : 'none';
+    // 勾选后确保至少显示第1担保人的信息录入内容
+    if (chk.checked && !document.getElementById('guarantorList').children.length) {
+      renderGuarantors([{ type: '企业', code: 'DB 新增' }]);
+    }
+  }
+
+  function toggleSellerGuarantee() {
+    const wrapper = document.getElementById('guaranteeNoWrapper');
+    const input = document.getElementById('guaranteeAgreementNo');
+    const isChecked = document.getElementById('hasSellerGuarantee').checked;
+    wrapper.style.display = isChecked ? 'block' : 'none';
+    // 保持与其他只读自动生成字段一致的样式
+    input.className = '';
+    input.style.background = '#f1f5f9';
+    input.style.color = '#64748b';
+    input.style.cursor = 'not-allowed';
+    if (isChecked) {
+      const fullNo = document.getElementById('masterNo').value;
+      input.value = fullNo ? `${fullNo}-2` : '';
+    } else {
+      input.value = '';
+    }
+  }
+
+  // ======== 数据同步功能 ========
+  // 全局缓存：表结构定义（来自后端 /api 的 tables）+ 引用选项（/api/refs）
+  let TABLES_DEF = null;
+  async function loadTablesDef() {
+    if (TABLES_DEF) return TABLES_DEF;
+    const res = await fetch('/api');
+    const data = await res.json();
+    if (!data || !data.success || !data.tables) throw new Error('无法获取表结构定义，请检查数据库绑定。');
+    TABLES_DEF = data.tables;
+    return TABLES_DEF;
+  }
+
+  function cleanStr(str) {
+    if (str === null || str === undefined) return '';
+    return str.replace(/[\uFEFF\r\n"]/g, '').replace(/\u3000/g, ' ').trim();
+  }
+
+  // ======== 从 D1 数据库（landcros-data）取数 ========
+  // 变更：数据源由 templates/data 下的 CSV 文件，改为超级管理同一套 D1 数据库。
+  // 通过后端 /api/search 按指定字段检索，返回该表全部字段的记录。
+  async function fetchFromDB(table, field, value) {
+    const url = `/api/search?table=${encodeURIComponent(table)}&field=${encodeURIComponent(field)}&value=${encodeURIComponent(value)}`;
+    const res = await fetch(url);
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok || !data || !data.success) {
+      throw new Error((data && data.message) || `读取数据库表「${table}」失败，请检查数据库绑定是否正常。`);
+    }
+    return data.rows || [];
+  }
+
+  // 名称比对：忽略全部空格，去首尾空白
+  function normName(s) {
+    return cleanStr(String(s === null || s === undefined ? '' : s)).replace(/\s+/g, '');
+  }
+
+  // ======== 「同步不到 → 弹窗新增」通用弹窗 ========
+  // 字段渲染与必填/唯一校验规则，参照超级管理页对应表的「新增」。
+  // table: customer / guarantor / seller / manufacturer
+  // prefill: 预填字段对象（通常是用户已输入的名称）
+  // onSaved(savedRecord, table): 新增成功后的回调，用于把新记录回填到合同页
+  function _escHtml(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  async function openNewRecordDialog(table, prefill, onSaved) {
+    let tables;
+    try { tables = await loadTablesDef(); }
+    catch (e) { alert('无法打开新增窗口：' + e.message); return; }
+    const t = tables[table];
+    if (!t) { alert('未知的表：' + table); return; }
+
+    // 取引用选项（seller 的制造商下拉来自 manufacturer 表）
+    let refs = { options: {}, autofill: {} };
+    if (t.fields.some(f => f.ref || f.autofill)) {
+      try {
+        const r = await fetch('/api/refs?table=' + encodeURIComponent(table));
+        const d = await r.json();
+        if (d && d.success) refs = d;
+      } catch (e) { /* 忽略 */ }
+    }
+
+    const mask = document.createElement('div');
+    mask.className = 'modal-overlay';
+    mask.style.display = 'flex';
+    mask.style.zIndex = '9999';
+
+    let fieldsHtml = '';
+    if (t.formNote) fieldsHtml += '<div class="modal-hint">' + _escHtml(t.formNote) + '</div>';
+    fieldsHtml += '<div class="dynamic-form-grid">';
+    // 收集带 disabledWhen 的字段，用于后续绑定联动监听
+    const dwFields = [];
+    t.fields.forEach(f => {
+      const pre = prefill && prefill[f.name] !== undefined ? prefill[f.name] : (f.default || '');
+      const dis = f.auto ? ' disabled' : '';
+      const reqMark = f.required ? ' <span style="color:#dc2626" data-reqmark="' + _escHtml(f.name) + '">*</span>' : '';
+      fieldsHtml += '<div class="dyn-field"><label data-flabel="' + _escHtml(f.name) + '">' + _escHtml(f.label) + reqMark + '</label>';
+      let ctl = '';
+      const attr = ' data-field="' + _escHtml(f.name) + '"' + dis;
+      if (f.type === 'select') {
+        let opts = f.options ? f.options.slice() : [];
+        if (f.ref) opts = ((refs.options || {})[f.ref.table + '.' + f.ref.field]) || [];
+        ctl = '<select' + attr + '><option value=""></option>';
+        if (pre && !opts.includes(pre)) ctl += '<option selected>' + _escHtml(pre) + '</option>';
+        opts.forEach(o => { ctl += '<option' + (String(o) === String(pre) ? ' selected' : '') + '>' + _escHtml(o) + '</option>'; });
+        ctl += '</select>';
+      } else if (f.type === 'textarea') {
+        ctl = '<textarea rows="2"' + attr + '>' + _escHtml(pre) + '</textarea>';
+      } else if (f.type === 'int') {
+        ctl = '<input type="number" step="1"' + attr + ' value="' + _escHtml(pre) + '">';
+      } else {
+        ctl = '<input type="text"' + attr + ' value="' + _escHtml(pre) + '">';
+      }
+      fieldsHtml += ctl;
+      if (f.hint) fieldsHtml += '<div class="dyn-hint">' + _escHtml(f.hint) + '</div>';
+      fieldsHtml += '</div>';
+      if (f.disabledWhen) dwFields.push({ field: f, dw: f.disabledWhen });
+    });
+    fieldsHtml += '</div>';
+
+    mask.innerHTML =
+      '<div class="modal-content" style="max-width:720px;">' +
+        '<div class="modal-title">新增' + _escHtml(t.label) + '（数据库中未找到，请补录）</div>' +
+        '<div class="modal-hint">校验规则与「超级管理 → ' + _escHtml(t.label) + ' → 新增」一致，提交后会同时写入数据库。</div>' +
+        '<div class="dynamic-form-body" style="max-height:56vh;overflow:auto;">' + fieldsHtml + '</div>' +
+        '<div id="newRecMsg" style="color:#dc2626;font-size:13px;min-height:18px;margin:4px 0;"></div>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="btn" data-act="cancel">取消</button>' +
+          '<button type="button" class="btn btn-primary" data-act="save">确认新增</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(mask);
+
+    // ======== disabledWhen 联动：监听触发字段变化，实时切换被控制字段的 disabled/required 状态 ========
+    function applyDwRules() {
+      const els = {};
+      mask.querySelectorAll('[data-field]').forEach(el => { els[el.getAttribute('data-field')] = el; });
+      dwFields.forEach(({ field, dw }) => {
+        const trigEl = els[dw.field];
+        const targetEl = els[field.name];
+        if (!trigEl || !targetEl) return;
+        const isDisabled = String(trigEl.value || '') === dw.value;
+        if (isDisabled) {
+          targetEl.disabled = true;
+          targetEl.value = '';
+        } else {
+          // 自动生成字段保持 disabled
+          targetEl.disabled = !!field.auto;
+        }
+        // * 号显隐
+        const label = mask.querySelector(`label[data-flabel="${field.name}"]`);
+        const star = label ? label.querySelector(`span[data-reqmark="${field.name}"]`) : null;
+        if (star) star.style.display = isDisabled ? 'none' : '';
+      });
+    }
+    // 初始执行一次，再给触发字段绑 change 事件
+    applyDwRules();
+    dwFields.forEach(({ dw }) => {
+      const trigEl = mask.querySelector(`[data-field="${dw.field}"]`);
+      if (trigEl && trigEl.tagName === 'SELECT') trigEl.addEventListener('change', applyDwRules);
+    });
+
+    const close = () => { if (mask.parentNode) mask.parentNode.removeChild(mask); };
+    mask.querySelector('[data-act="cancel"]').onclick = close;
+
+    mask.querySelector('[data-act="save"]').onclick = async () => {
+      const msgEl = mask.querySelector('#newRecMsg');
+      msgEl.textContent = '';
+      const els = {};
+      const data = {};
+      mask.querySelectorAll('[data-field]').forEach(el => {
+        const name = el.getAttribute('data-field');
+        els[name] = el;
+        if (el.disabled) return;
+        data[name] = el.value;
+      });
+      // 必填校验（与后端 /api/save 的规则一致）
+      const errs = [];
+      t.fields.forEach(f => {
+        if (f.auto) return;
+        const el = els[f.name];
+        if (el && el.disabled) return;
+        let req = !!f.required;
+        if (f.disabledWhen && String(data[f.disabledWhen.field]) === f.disabledWhen.value) req = false;
+        if (req && String(data[f.name] === undefined ? '' : data[f.name]).trim() === '') errs.push(f.label);
+      });
+      if (errs.length) { msgEl.textContent = '以下必填项未填写：' + errs.join('、'); return; }
+
+      const btn = mask.querySelector('[data-act="save"]');
+      btn.disabled = true; btn.textContent = '提交中…';
+      try {
+        const res = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table, data }),
+        });
+        const d = await res.json();
+        if (d && d.success) {
+          close();
+          alert('已新增一条' + t.label + '，正在回填到合同页面。');
+          // 回查刚新增的记录（用名称字段再查一次，拿到含自动生成代码的完整记录）
+          let saved = data;
+          try {
+            // 选取用于回查的名称字段：优先用调用方 prefill 里给出的名称字段（如 customer 的「承租人」），
+            // 否则回退到该表 searchFields 首字段 / 第一个非自动字段。
+            const nameFields = (t.searchFields || []).concat(t.fields.filter(f=>!f.auto).map(f=>f.name));
+            let nameField = null, q = '';
+            if (prefill) {
+              for (const k of Object.keys(prefill)) {
+                if (prefill[k] && nameFields.includes(k)) { nameField = k; q = prefill[k]; break; }
+              }
+            }
+            if (!nameField) {
+              nameField = (t.searchFields && t.searchFields[0]) || f0(t);
+              q = data[nameField] !== undefined ? data[nameField] : '';
+            }
+            if (nameField && q) {
+              const rows = await fetchFromDB(table, nameField, q);
+              const target = normName(q);
+              saved = rows.find(r => normName(r[nameField]) === target) || rows[0] || data;
+            }
+          } catch (e) { /* 回查失败则用提交值 */ }
+          if (typeof onSaved === 'function') onSaved(saved, table);
+        } else {
+          msgEl.textContent = (d && d.message) || '新增失败';
+        }
+      } catch (e) {
+        msgEl.textContent = '新增失败：' + e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '确认新增';
+      }
+    };
+  }
+
+  function f0(t) {
+    const first = t.fields.find(f => !f.auto);
+    return first ? first.name : '';
+  }
+
+  // 承租人名称变动时，清空之前同步带出的字段（避免换名后仍显示旧客户信息）
+  function clearLesseeSyncedFields() {
+    document.getElementById('customerCode').value = 'CD 新增';
+    ['lesseeId', 'lesseePhone', 'lesseeAddress', 'lesseeZip',
+     'legalRepName', 'legalRepId', 'legalRepPhone',
+     'contactName', 'contactPhone', 'contactTitle', 'paymentManager'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  }
+
+  // 担保人名称变动时，清空之前同步带出的字段
+  function clearGuarantorSyncedFields(idx) {
+    idx = idx || 1;
+    const codeEl = document.getElementById(gid('guarantorCode', idx));
+    if (codeEl) codeEl.value = 'DB 新增';
+    ['guarantorId', 'guarantorAddress', 'guarantorPhone',
+     'guarantorLegalRep', 'guarantorContactName', 'guarantorContactPhone'].forEach(base => {
+      const el = document.getElementById(gid(base, idx));
+      if (el) el.value = '';
+    });
+    toggleGuarantorLegalRep(idx);
+  }
+
+  async function syncCustomerInfo() {
+    const searchName = cleanStr(document.getElementById('lesseeNameInput').value);
+    if (!searchName) { alert('请先输入【承租人】名称，再点击同步。'); return; }
+    const setNature = (rec) => {
+      const el = document.getElementById('lesseeNature');
+      if (el) el.value = (normName((rec && rec['性质']) || '') === '个人') ? '个人' : '企业';
+      toggleLesseeLegalRep();
+    };
+    try {
+      const rows = await fetchFromDB('customer', '承租人', searchName);
+      const target = normName(searchName);
+      const record = rows.find(row => normName(row['承租人']) === target) || rows[0];
+      if (record) {
+        document.getElementById('customerCode').value = record['客户代码'] || 'CD 新增';
+        document.getElementById('lesseeId').value = record['承租人证件号'] || '';
+        document.getElementById('lesseeAddress').value = record['承租人地址'] || '';
+        document.getElementById('lesseeZip').value = record['承租人邮编'] || '';
+        document.getElementById('lesseePhone').value = record['承租人电话'] || '';
+        document.getElementById('legalRepName').value = record['法人姓名'] || '';
+        document.getElementById('legalRepId').value = record['法人证件号'] || '';
+        document.getElementById('legalRepPhone').value = record['法人电话'] || '';
+        document.getElementById('contactName').value = record['联络人姓名'] || '';
+        document.getElementById('contactPhone').value = record['联络人电话'] || '';
+        document.getElementById('contactTitle').value = record['联络人职位'] || '';
+        document.getElementById('paymentManager').value = record['付款负责人'] || '';
+        setNature(record);
+      } else {
+        // 数据库中没有该承租人 → 弹窗新增（字段与校验规则参照超级管理中 customer 表的「新增」）
+        openNewRecordDialog('customer', { '承租人': searchName }, (saved) => {
+          const cust = saved || {};
+          document.getElementById('customerCode').value = cust['客户代码'] || 'CD 新增';
+          document.getElementById('lesseeNameInput').value = cust['承租人'] || searchName;
+          document.getElementById('lesseeId').value = cust['承租人证件号'] || '';
+          document.getElementById('lesseeAddress').value = cust['承租人地址'] || '';
+          document.getElementById('lesseeZip').value = cust['承租人邮编'] || '';
+          document.getElementById('lesseePhone').value = cust['承租人电话'] || '';
+          document.getElementById('legalRepName').value = cust['法人姓名'] || '';
+          document.getElementById('legalRepId').value = cust['法人证件号'] || '';
+          document.getElementById('legalRepPhone').value = cust['法人电话'] || '';
+          document.getElementById('contactName').value = cust['联络人姓名'] || '';
+          document.getElementById('contactPhone').value = cust['联络人电话'] || '';
+          document.getElementById('contactTitle').value = cust['联络人职位'] || '';
+          document.getElementById('paymentManager').value = cust['付款负责人'] || '';
+          setNature(cust);
+        });
+      }
+    } catch (e) {
+      alert('同步失败：' + e.message);
+    }
+  }
+
+  async function syncGuarantorInfo(idx) {
+    idx = idx || 1;
+    const nameInput = document.getElementById(gid('guarantorNameInput', idx));
+    const searchName = cleanStr(nameInput ? nameInput.value : '');
+    if (!searchName) { alert('请先输入【担保人/公司名】，再点击同步。'); return; }
+    try {
+      const rows = await fetchFromDB('guarantor', '担保人/公司名', searchName);
+      const target = normName(searchName);
+      const record = rows.find(row => normName(row['担保人/公司名']) === target) || rows[0];
+      const setV = (base, val) => { const el = document.getElementById(gid(base, idx)); if (el) el.value = val; };
+      const fill = (rec) => {
+        setV('guarantorCode', rec['担保人代码'] || 'DB 新增');
+        let typeStr = normName(rec['担保人性质'] || '');
+        const typeEl = document.getElementById(gid('guarantorType', idx));
+        if (typeEl && (typeStr.includes('企业') || typeStr.includes('个人'))) {
+          typeEl.value = typeStr.includes('企业') ? '企业' : '个人';
+        }
+        setV('guarantorId', rec['担保人证件号/统一代码'] || '');
+        setV('guarantorAddress', rec['担保人/公司联系地址'] || '');
+        setV('guarantorPhone', rec['担保人联系电话'] || '');
+        setV('guarantorLegalRep', rec['担保法人姓名'] || '');
+        setV('guarantorContactName', rec['担保联络人姓名'] || '');
+        setV('guarantorContactPhone', rec['担保联络人电话'] || '');
+        toggleGuarantorLegalRep(idx);
+      };
+      if (record) {
+        fill(record);
+      } else {
+        // 数据库中没有该担保人 → 弹窗新增（字段与校验规则参照超级管理中 guarantor 表的「新增」）
+        openNewRecordDialog('guarantor', { '担保人/公司名': searchName }, (saved) => {
+          if (nameInput && saved && saved['担保人/公司名']) nameInput.value = saved['担保人/公司名'];
+          fill(saved || {});
+        });
+      }
+    } catch (e) {
+      alert('同步失败：' + e.message);
+    }
+  }
+
+  // ======== 金额计算与格式化 ========
+  function formatAmount(el) {
+    let val = el.value.replace(/,/g, '');
+    if (!val) { el.value = ''; return; }
+    let parts = val.split('.');
+    let integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let decimalPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : '';
+    el.value = integerPart + decimalPart;
+  }
+  function fixAmountBlur(el) {
+    let val = el.value.replace(/,/g, '');
+    if (!val) return;
+    let num = parseFloat(val);
+    if (!isNaN(num)) el.value = fmt.format(num);
+  }
+  function parseAmount(str) {
+    if (!str) return 0;
+    return parseFloat(str.replace(/,/g, '')) || 0;
+  }
+  function formatRate(el) {
+    let val = el.value.replace(/[^\d.]/g, '');
+    let parts = val.split('.');
+    if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+    if (val.includes('.')) {
+      let [intPart, decPart] = val.split('.');
+      val = intPart + '.' + decPart.slice(0, 2);
+    }
+    el.value = val;
+  }
+  function fixRateBlur(el) {
+    let val = parseFloat(el.value);
+    if (!isNaN(val)) el.value = val.toFixed(2);
+  }
+  function parseRate(str) {
+    if (!str) return 0;
+    return parseFloat(str) || 0;
+  }
+
+  // ======== 日期/测算辅助（对齐参考版：VBA 银行家周末顺延、日利率按天计息、银行家舍入） ========
+  function parseDate(str) {
+    if (!str) return null;
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function addMonthsDate(date, months) {
+    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();
+    const target = new Date(y, m + months, 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(d, lastDay));
+    return target;
+  }
+  function addMonths(dateStr, months) {
+    const d = addMonthsDate(parseDate(dateStr), months);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function dateDiffMonths(a, b) { return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()); }
+  function dayDiff(a, b) { return Math.round((b.getTime() - a.getTime()) / 86400000); }
+  // VBA 周末顺延：周六→前一天（周五），周日→前两天（周五）；跨月回退到次周一
+  function avoidWeekendVBA(d) {
+    const wd = d.getDay();
+    if (wd === 0) { const r = new Date(d); r.setDate(r.getDate() - 2); if (r.getMonth() !== d.getMonth()) { r.setDate(d.getDate() + 1); } return r; }
+    if (wd === 6) { const r = new Date(d); r.setDate(r.getDate() - 1); if (r.getMonth() !== d.getMonth()) { r.setDate(d.getDate() + 2); } return r; }
+    return d;
+  }
+  // VBA 银行家舍入：四舍六入五成双
+  function vbaRound(x, digits) {
+    const f = Math.pow(10, digits); const v = x * f; const floor = Math.floor(v); const diff = v - floor;
+    let r = (Math.abs(diff - 0.5) < 1e-9) ? ((floor % 2 === 0) ? floor : floor + 1) : Math.round(v);
+    return r / f;
+  }
+  function computePayDates(n, L_START, P_START, W_SUEOKI) {
+    const M_DATE = [], M_SPRIT = [];
+    for (let i = 1; i <= n; i++) {
+      let d = addMonthsDate(P_START, i - W_SUEOKI);
+      d = avoidWeekendVBA(d);
+      M_DATE.push(d);
+      if (i === 1) M_SPRIT.push(dayDiff(L_START, d) + 1);
+      else M_SPRIT.push(dayDiff(M_DATE[i - 2], d));
+    }
+    return { M_DATE, M_SPRIT };
+  }
+  function fmtDateISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function onTermsChange() {
+    let terms = parseInt(document.getElementById('leaseMonths').value) || 0;
+    let container = document.getElementById('unequalInputs');
+    container.innerHTML = '';
+    const startStr = document.getElementById('startDate').value;
+    const payStartStr = document.getElementById('payStartDate').value;
+    const useUnequal = document.getElementById('isUnequalPayment').checked;
+    if (!useUnequal || terms <= 0 || terms > 60) {
+      updateGuaranteeMonths();
+      return;
+    }
+    // 保留已输入的不均等金额
+    const old = {};
+    container.querySelectorAll('input[data-idx]').forEach(inp => {
+      if (inp.value.trim() !== '') old[parseInt(inp.dataset.idx)] = inp.value;
+    });
+    let payDates = null;
+    if (startStr && payStartStr) {
+      const L_START = parseDate(startStr);
+      const P_START = parseDate(payStartStr);
+      if (dateDiffMonths(L_START, P_START) === 1) {
+        const W_SUEOKI = dateDiffMonths(L_START, P_START);
+        const res = computePayDates(terms, L_START, P_START, W_SUEOKI);
+        payDates = res.M_DATE;
+      }
+    }
+    for (let i = 1; i <= terms; i++) {
+      let row = document.createElement('div');
+      row.className = 'unequal-row';
+      const val = old[i] !== undefined ? `value="${old[i]}"` : '';
+      const dateTxt = payDates ? fmtDateISO(payDates[i-1]) : '—';
+      row.innerHTML = `
+        <span class="idx">第 ${i} 期</span>
+        <span class="date">${dateTxt}</span>
+        <input type="text" inputmode="decimal" data-idx="${i}" placeholder="留空=均等" oninput="onUnequalInput(this)" onblur="onUnequalBlur(this)" ${val}>
+      `;
+      container.appendChild(row);
+    }
+    updateGuaranteeMonths();
+  }
+  function onUnequalInput(el) { el.value = el.value.replace(/[^\d.,]/g, ''); el.classList.remove('invalid'); }
+  function onUnequalBlur(el) {
+    let val = el.value.replace(/,/g, '');
+    if (!val) { el.value = ''; return; }
+    let num = parseFloat(val);
+    if (isNaN(num) || num < 0) { el.value = ''; el.classList.add('invalid'); return; }
+    el.value = fmt.format(num);
+  }
+
+  // 保证月 = 保证金 / 首期租金，保留1位小数（仅数值，不带"个月"单位）
+  function updateGuaranteeMonths() {
+    const gmEl = document.getElementById('guaranteeMonths');
+    const deposit = parseAmount(document.getElementById('deposit').value);
+    if (!calculatedData || !calculatedData.schedule || calculatedData.schedule.length === 0) {
+      gmEl.value = '';
+      return;
+    }
+    const firstRent = calculatedData.schedule[0].rent;
+    if (!firstRent || firstRent <= 0 || deposit <= 0) {
+      gmEl.value = '';
+      return;
+    }
+    gmEl.value = (deposit / firstRent).toFixed(1);
+  }
+
+  function onDateChange() {
+    onTermsChange();
+  }
+
+  function calcTrade() {
+    let equip = parseAmount(document.getElementById('equipAmount').value);
+    let down = parseAmount(document.getElementById('downPayment').value);
+    let ratio = equip > 0 ? (down / equip * 100) : 0;
+    document.getElementById('downPaymentRatio').value = ratio.toFixed(2) + '%';
+    let loan = equip - down;
+    document.getElementById('loanAmount').value = !isNaN(loan) && loan > 0 ? fmt.format(loan) : '';
+    calculatedData = null;
+    document.getElementById('scheduleTableWrap').style.display = 'none';
+    document.getElementById('calcResultRow').style.display = 'none';
+  }
+
+  function toggleUnequalPayment() {
+    const checked = document.getElementById('isUnequalPayment').checked;
+    document.getElementById('unequalArea').style.display = checked ? 'block' : 'none';
+    if (checked) {
+      // 如果期数为空，给个默认 24 期，便于立刻看到输入框
+      const termsEl = document.getElementById('leaseMonths');
+      if (!termsEl.value.trim()) termsEl.value = '24';
+      onTermsChange();
+    }
+  }
+
+  function calculateRent() {
+    document.getElementById('calcError').innerText = '';
+    const errEl = document.getElementById('calcError');
+
+    const eq = parseAmount(document.getElementById('equipAmount').value);
+    const dp = parseAmount(document.getElementById('downPayment').value);
+    const annual = parseFloat(document.getElementById('annualRate').value);
+    const n = parseInt(document.getElementById('leaseMonths').value);
+    const startStr = document.getElementById('startDate').value;
+    const payStartStr = document.getElementById('payStartDate').value;
+    const round100 = document.getElementById('isRound100').checked;
+    const useUnequal = document.getElementById('isUnequalPayment').checked;
+
+    if (!eq || eq <= 0) return showError('请输入有效的设备金额');
+    if (isNaN(dp) || dp < 0) return showError('首付金额不能小于 0');
+    if (dp >= eq) return showError('首付金额必须小于设备金额');
+    if (!annual || annual <= 0) return showError('请输入有效的年利率');
+    if (!n || n < 2 || n > 60) return showError('期数必须在 2~60 之间');
+    if (!startStr || !payStartStr) return showError('请选择租赁开始日和支付开始日');
+
+    const L_START = parseDate(startStr);
+    const P_START = parseDate(payStartStr);
+    if (dateDiffMonths(L_START, P_START) !== 1) return showError('支付开始日必须为租赁开始日的次月');
+
+    const P = eq - dp;
+    const W_SUEOKI = dateDiffMonths(L_START, P_START);
+    const W_RATE_M = vbaRound(annual / 100 / 12, 8);
+    const W_RATE_D = vbaRound(annual / 100 / 360, 8);
+    const { M_DATE, M_SPRIT } = computePayDates(n, L_START, P_START, W_SUEOKI);
+    const W_EOP = n;
+
+    const M_INEQUAL = new Array(n).fill(0);
+    const M_INQ_FLG = new Array(n).fill('');
+    const M_CNT_FLG = new Array(n).fill('');
+    let KAISU_F = 0, W_CNT_FLG = '';
+
+    for (let i = 1; i <= n; i++) {
+      if (i < W_SUEOKI) {
+        M_INEQUAL[i-1] = 0; M_INQ_FLG[i-1] = 'F'; KAISU_F += 1; M_CNT_FLG[i-1] = 'N';
+      } else {
+        let hasValue = false;
+        if (useUnequal) {
+          const el = document.querySelector(`#unequalInputs input[data-idx="${i}"]`);
+          if (el && el.value.trim() !== '') {
+            const v = parseAmount(el.value);
+            if (!isNaN(v) && v >= 0) { hasValue = true; M_INEQUAL[i-1] = v; }
+          }
+        }
+        if (hasValue) {
+          M_INQ_FLG[i-1] = 'F'; KAISU_F += 1;
+          if (M_INEQUAL[i-1] > 0) { if (W_CNT_FLG === '') { W_CNT_FLG = 'S'; M_CNT_FLG[i-1] = 'S'; } }
+        } else {
+          if (W_CNT_FLG === '') { W_CNT_FLG = 'S'; M_CNT_FLG[i-1] = 'S'; }
+        }
+      }
+    }
+
+    const HENSAI_0 = vbaRound(P * W_RATE_M / (1 - Math.pow(1 + W_RATE_M, -n)), 0);
+
+    function detailCalc(HENSAI_N, HENSAI_P) {
+      const PAY = new Array(n).fill(0); const PRIN = new Array(n).fill(0);
+      const INT = new Array(n).fill(0); const BAL = new Array(n).fill(0);
+      for (let i = 1; i <= W_EOP; i++) {
+        if (M_CNT_FLG[i-1] === 'N') PAY[i-1] = 0;
+        else if (M_INQ_FLG[i-1] === 'F') PAY[i-1] = M_INEQUAL[i-1];
+        else PAY[i-1] = HENSAI_N;
+        if (M_CNT_FLG[i-1] === 'S') PAY[i-1] = vbaRound(PAY[i-1] + HENSAI_P - HENSAI_N, 2);
+        if (i === 1) {
+          INT[0] = vbaRound(P * W_RATE_D * M_SPRIT[0], 2);
+          PRIN[0] = vbaRound(PAY[0] - INT[0], 2);
+          BAL[0] = vbaRound(P - PRIN[0], 2);
+        } else {
+          INT[i-1] = vbaRound(BAL[i-2] * W_RATE_D * M_SPRIT[i-1], 2);
+          PRIN[i-1] = vbaRound(PAY[i-1] - INT[i-1], 2);
+          BAL[i-1] = vbaRound(BAL[i-2] - PRIN[i-1], 2);
+        }
+      }
+      return { PAY, PRIN, INT, BAL };
+    }
+
+    let HENSAI_N = HENSAI_0;
+    let HENSAI_P = HENSAI_0;
+    let result = detailCalc(HENSAI_N, HENSAI_P);
+    let FLG = '', FLG2 = '';
+    let N_loop = 1, W_ADJUST = 1;
+    const denom = W_EOP - KAISU_F;
+    function balLast() { return result.BAL[W_EOP - 1]; }
+    function adjustHENSAI_N(val, adj) { return round100 ? vbaRound((val + adj) / 100, 0) * 100 : val + adj; }
+    function adjustHENSAI_P(val, adj) { return round100 ? vbaRound((val + adj) / 100, 0) * 100 : val + adj; }
+
+    let guard = 0;
+    while (!(W_ADJUST === 0 || (FLG !== '' && FLG2 !== '' && FLG !== FLG2))) {
+      if (++guard > 5000) break;
+      HENSAI_N = adjustHENSAI_N(HENSAI_N, W_ADJUST);
+      HENSAI_P = HENSAI_N;
+      result = detailCalc(HENSAI_N, HENSAI_P);
+      if (N_loop === 1) { FLG = balLast() < 0 ? '-' : '+'; N_loop = 0; }
+      if (balLast() !== 0) {
+        const d = denom > 0 ? denom : W_EOP;
+        if (round100) {
+          if (balLast() < 0) { W_ADJUST = vbaRound((balLast() / d + 10) / 100, 0) * 100; FLG2 = '-'; }
+          else { W_ADJUST = vbaRound((balLast() / d - 10) / 100, 0) * 100; FLG2 = '+'; }
+        } else {
+          if (balLast() < 0) { W_ADJUST = vbaRound(balLast() / d + 0.5, 0); FLG2 = '-'; }
+          else { W_ADJUST = vbaRound(balLast() / d - 0.5, 0); FLG2 = '+'; }
+        }
+      } else W_ADJUST = 0;
+    }
+    guard = 0;
+    while (balLast() < 0) {
+      if (++guard > 100000) break;
+      HENSAI_N = round100 ? HENSAI_N - 100 : HENSAI_N - 1;
+      HENSAI_P = HENSAI_N;
+      result = detailCalc(HENSAI_N, HENSAI_P);
+    }
+
+    if (balLast() !== 0) {
+      let FLG_A = balLast() < 0 ? '-' : '+';
+      let FLG2_A = FLG_A;
+      let W_ADJUST_A = 0;
+      for (let k = 1; k <= 100; k++) {
+        if (balLast() === 0) break;
+        FLG2_A = balLast() < 0 ? '-' : '+';
+        if (FLG_A !== FLG2_A) break;
+        const b = balLast();
+        if (b >= 100) W_ADJUST_A += 50;
+        else if (b >= 10) W_ADJUST_A += 5;
+        else if (b >= 1) W_ADJUST_A += 0.5;
+        else if (b >= 0.1) W_ADJUST_A += 0.05;
+        else if (b > 0) W_ADJUST_A += 0.01;
+        else if (b <= -100) W_ADJUST_A -= 50;
+        else if (b <= -10) W_ADJUST_A -= 5;
+        else if (b <= -1) W_ADJUST_A -= 0.5;
+        else if (b <= -0.1) W_ADJUST_A -= 0.05;
+        else if (b < 0) W_ADJUST_A -= 0.01;
+        HENSAI_P = adjustHENSAI_P(HENSAI_P, W_ADJUST_A);
+        result = detailCalc(HENSAI_N, HENSAI_P);
+      }
+      guard = 0;
+      while (balLast() < 0) {
+        if (++guard > 100000) break;
+        HENSAI_P = round100 ? HENSAI_P - 1 : HENSAI_P - 0.01;
+        result = detailCalc(HENSAI_N, HENSAI_P);
+      }
+    }
+
+    if (result.BAL[W_EOP - 1] !== 0) {
+      const adj = result.BAL[W_EOP - 1];
+      result.INT[W_EOP - 1] = vbaRound(result.INT[W_EOP - 1] - adj, 2);
+      result.PRIN[W_EOP - 1] = vbaRound(result.PAY[W_EOP - 1] - result.INT[W_EOP - 1], 2);
+      result.BAL[W_EOP - 1] = vbaRound(result.BAL[W_EOP - 2] - result.PRIN[W_EOP - 1], 2);
+    }
+
+    // 组装 schedule（兼容下游字段名：idx/date/rent/principal/interest/remain）
+    const schedule = [];
+    let totalPay = 0, totalInterest = 0;
+    for (let i = 1; i <= W_EOP; i++) {
+      schedule.push({
+        idx: i,
+        date: fmtDateISO(M_DATE[i-1]),
+        days: M_SPRIT[i-1],
+        rent: result.PAY[i-1],
+        principal: result.PRIN[i-1],
+        interest: result.INT[i-1],
+        remain: result.BAL[i-1]
+      });
+      totalPay += result.PAY[i-1];
+      totalInterest += result.INT[i-1];
+    }
+
+    const retain = parseAmount(document.getElementById('retainPrice').value);
+    const deposit = parseAmount(document.getElementById('deposit').value);
+    const mgmtFee = parseAmount(document.getElementById('managementFee').value);
+    const contractAmount = dp + totalPay + retain;
+
+    document.getElementById('totalRent').value = fmt.format(totalPay);
+    document.getElementById('totalInterest').value = fmt.format(totalInterest);
+    document.getElementById('contractAmount').value = fmt.format(contractAmount);
+    document.getElementById('displayTotalRent').innerText = fmt.format(totalPay);
+    document.getElementById('displayTotalInterest').innerText = fmt.format(totalInterest);
+    document.getElementById('displayContractAmount').innerText = fmt.format(contractAmount);
+
+    let tbody = document.getElementById('calcTbody');
+    tbody.innerHTML = '';
+    schedule.forEach(r => {
+      let tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.idx}</td><td>${r.date}</td><td>${fmt.format(r.rent)}</td><td>${fmt.format(r.principal)}</td><td>${fmt.format(r.interest)}</td><td>${fmt.format(r.remain)}</td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('scheduleTableWrap').style.display = 'block';
+    document.getElementById('calcResultRow').style.display = 'flex';
+
+    const firstMonthRent = schedule[0]?.rent ? fmt.format(schedule[0].rent) : '';
+    const lastPaymentDate = schedule[schedule.length - 1]?.date ? schedule[schedule.length - 1].date.replace(/-/g, '/') : '';
+    calculatedData = { equip: eq, down: dp, rate: annual, terms: n, retain, deposit, mgmtFee, schedule, totalRent: totalPay, totalInterest, contractAmount, principal: P, firstMonthRent, lastPaymentDate, startDate: startStr, payStartDate: payStartStr, round100: round100 };
+    updateGuaranteeMonths();
+  }
+
+  function showError(msg) {
+    document.getElementById('calcError').innerText = '❌ ' + msg;
+  }
+
+  // ======== 下载功能 ========
+  // ======== 模板配置区（改为运行时从 D1 的 filename 表读取；换/加文件名只需在超级管理页维护该表）========
+  // 模板实际存放于站点的 templates/<目录>/ 下，目录与文件名都来自 filename 表
+  let FILENAME_ROWS = null;      // filename 表缓存
+  let FILENAME_LOADING = null;   // 加载中的 Promise
+
+  // 读取 filename 表（只请求一次并缓存；失败则缓存空数组，交由兜底逻辑接管）
+  async function ensureFilenameLoaded(force) {
+    if (FILENAME_ROWS && !force) return FILENAME_ROWS;
+    if (FILENAME_LOADING && !force) return FILENAME_LOADING;
+    FILENAME_LOADING = (async () => {
+      try {
+        const res = await fetch('/api/list?table=filename');
+        const d = await res.json();
+        FILENAME_ROWS = (d && d.success && Array.isArray(d.rows)) ? d.rows : [];
+      } catch (e) {
+        FILENAME_ROWS = [];
+      }
+      return FILENAME_ROWS;
+    })();
+    return FILENAME_LOADING;
+  }
+
+  // 合同类型代码 -> 表里的中文取值
+  function contractTypeCN(code) { return code === 'H' ? '售后回租' : '新机租赁'; }
+
+  // 一行配置是否命中：模块一致 + 启用 + 合同类型一致(或通用) + 适用条件全部满足
+  // ctx 为各维度当前取值集合（承租人性质 / 代理店 / 担保人性质 / 卖方简称）；
+  // 「适用条件」用顿号分成的每个词，只要能在 ctx 任一维度中找到即算满足。
+  function filenameRowMatch(row, module, typeCN, ctx) {
+    if (String(row['模块'] || '').trim() !== module) return false;
+    if (String(row['启用'] == null ? '' : row['启用']).trim() === '0') return false;   // 仅明确为 0 才算停用
+    const rowType = String(row['合同类型'] || '').trim();
+    if (rowType && rowType !== '通用' && rowType !== typeCN) return false;
+    const conds = String(row['适用条件'] || '').split(/[、,，;；]/).map(x => x.trim()).filter(Boolean);
+    if (!conds.length) return true;
+    const vals = Object.keys(ctx || {}).map(k => String(ctx[k] == null ? '' : ctx[k]).trim()).filter(Boolean);
+    return conds.every(c => vals.includes(c));
+  }
+
+  // 按「模块 + 合同类型 + 条件」查模板，返回 {dir,file} 或 null
+  function findTemplate(module, typeCN, ctx) {
+    const rows = FILENAME_ROWS || [];
+    const hit = rows.find(r => filenameRowMatch(r, module, typeCN, ctx || {}));
+    if (!hit) return null;
+    const file = String(hit['模板文件名'] || '').trim();
+    if (!file) return null;
+    return { dir: String(hit['目录'] || '').trim(), file };
+  }
+
+  // 兜底：正常情况下 filename 表已预置数据；仅当表未加载/缺行时按命名规则拼一个
+  function fallbackTemplate(module, typeCN, ctx) {
+    ctx = ctx || {};
+    const isH = typeCN === '售后回租';
+    if (module === '主合同') {
+      if (!isH) return { dir: 'S', file: 'S01-新机融资主合同-' + (ctx['承租人性质'] === '个人' ? '个人' : '企业') + '.docx' };
+      if (ctx['代理店'] === '代理店') return { dir: 'H', file: 'H01-售后回租主合同（代理店）.docx' };
+      return { dir: 'H', file: 'H01-售后回租主合同（非代理店-' + (ctx['承租人性质'] === '个人' ? '个人' : '企业') + '）.docx' };
+    }
+    if (module === '第三方担保函') {
+      const t = ctx['担保人性质'] === '个人' ? '个人' : '企业';
+      return isH ? { dir: 'H', file: 'H02-第三方担保函-' + t + '.docx' } : { dir: 'S', file: 'S04-第三方担保函-' + t + '.docx' };
+    }
+    if (module === '保证协议') return { dir: 'S', file: 'S05-卖方保证协议书.docx' };
+    if (module === '三方买卖合同') return null;   // 依赖卖方简称，无法用统一规则兜底；查不到即按“未配置卖方”提示
+    if (module === '验收证') return { dir: 'S', file: 'S03-验收证.docx' };
+    return null;
+  }
+
+  // 统一解析：优先查表，查不到用兜底
+  function resolveTemplate(module, typeCN, ctx) {
+    return findTemplate(module, typeCN, ctx) || fallbackTemplate(module, typeCN, ctx);
+  }
+
+  function updateMainContractTpl() {
+    // 保留占位：模板选择在 buildFileList 时按 filename 表动态解析
+  }
+
+  // 日期格式：yyyy/mm/dd（补两位），用于支付计划表等需要固定宽度对齐的场景
+  function fmtDateSlash(dateStr) {
+    if (!dateStr) return '';
+    const s = String(dateStr).replace(/-/g, '/').trim();
+    const m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    if (!m) return s;
+    return `${m[1]}/${String(parseInt(m[2],10)).padStart(2,'0')}/${String(parseInt(m[3],10)).padStart(2,'0')}`;
+  }
+  // 日期格式：yyyy年m月d日（月份/日期不补零），用于合同正文一般日期通配符
+  function fmtDateCN(dateStr) {
+    if (!dateStr) return '';
+    const s = String(dateStr).replace(/-/g, '/').trim();
+    const m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    if (!m) return s;
+    return `${parseInt(m[1],10)}年${parseInt(m[2],10)}月${parseInt(m[3],10)}日`;
+  }
+  // 日期格式：yyyy/m/d（月份/日期不补零），用于 CSV 导出中的所有日期
+  function fmtDateSimple(dateStr) {
+    if (!dateStr) return '';
+    const s = String(dateStr).replace(/-/g, '/').trim();
+    const m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    if (!m) return s;
+    return `${parseInt(m[1],10)}/${parseInt(m[2],10)}/${parseInt(m[3],10)}`;
+  }
+  // CSV 文本字段：电话、证件号、编号等强制作为文本写入，避免被 Excel 当数字/科学计数法解析
+  function csvText(v) {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    if (s === '') return '';
+    // 返回 Excel 文本强制格式前缀；外层双引号与转义统一由 csvCell 处理
+    return '="' + s + '"';
+  }
+
+  // ======== 金额通配符格式化 ========
+  // 页面输入框里的金额带千分位逗号，写入模板前统一转成 1,234.56 的两位小数格式
+  // 空白 / 0 / 非法值统一写 0.00
+  function amountForTpl(v) {
+    if (v === null || v === undefined || v === '') return '0.00';
+    if (typeof v === 'number') return isFinite(v) ? fmt.format(v) : '0.00';
+    const s = String(v).replace(/,/g, '').replace(/[^\d.\-]/g, '').trim();
+    if (s === '' || s === '-' || s === '.') return '0.00';
+    const n = parseFloat(s);
+    return isNaN(n) ? '0.00' : fmt.format(n);
+  }
+  // 把页面上所有金额类字段格式化后写回 data（模板里的 {equipAmount} 等即取此值）
+  const AMOUNT_FIELDS = ['equipAmount', 'downPayment', 'deposit', 'managementFee', 'totalRent', 'retainPrice'];
+  function applyAmountFormat(data) {
+    AMOUNT_FIELDS.forEach(k => { data[k] = amountForTpl(data[k]); });
+    // 合同金额、租赁利息不在模板中，但页面计算值也统一格式
+    if (data.contractAmount !== undefined) data.contractAmount = amountForTpl(data.contractAmount);
+    return data;
+  }
+
+  // CSV 单元格转义（含逗号、引号、换行时用双引号包裹）
+  // 对 ="..."" 形式的 Excel 文本强制格式：整段内容视为普通字符，按标准 CSV 规则对内部双引号加倍
+  function csvCell(v) {
+    const s = (v === null || v === undefined) ? '' : String(v);
+    if (s === '') return '';
+    // 对所有含特殊字符的值统一走标准 CSV 转义：外层加 "、内部 " 加倍
+    if (/[",\r\n=]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  // 采集页面全部字段的「标签 -> 录入内容」，按页面卡片顺序输出
+  // 勾选项输出「是 / 否」；下拉框输出选中项文字；金额类输出格式化后的值
+  function collectFieldPairs() {
+    const pairs = [];
+    const push = (label, value) => pairs.push([label, value === undefined || value === null ? '' : String(value)]);
+
+    // 1. 制作流程与业务类型
+    const ctSel = document.getElementById('contractType');
+    push('合同类型', ctSel.options[ctSel.selectedIndex] ? ctSel.options[ctSel.selectedIndex].text : '');
+    push('合同制作日', fmtDateSimple(document.getElementById('makeDate').value));
+    push('合同制作人', (document.querySelector('[name="maker"]') || {}).value || '');
+    push('编号', csvText((document.getElementById('masterNoInput').value || '').trim().toUpperCase()));
+    push('合同号', csvText(document.getElementById('contractNoDisplay').value));
+    push('买卖合同/转让协议合同编号', csvText(document.getElementById('salesContractNoDisplay').value));
+
+    // 2. 承租人信息
+    push('承租人', document.getElementById('lesseeNameInput').value);
+    push('客户代码', csvText(document.getElementById('customerCode').value));
+    push('承租人证件号', csvText(document.getElementById('lesseeId').value));
+    push('承租人电话', csvText(document.getElementById('lesseePhone').value));
+    push('承租人地址', document.getElementById('lesseeAddress').value);
+    push('承租人邮编', csvText(document.getElementById('lesseeZip').value));
+    push('法人姓名', document.getElementById('legalRepName').value);
+    push('法人证件号', csvText(document.getElementById('legalRepId').value));
+    push('法人电话', csvText(document.getElementById('legalRepPhone').value));
+    push('联络人姓名', document.getElementById('contactName').value);
+    push('联络人电话', csvText(document.getElementById('contactPhone').value));
+    push('联络人职位', document.getElementById('contactTitle').value);
+    push('付款负责人', document.getElementById('paymentManager').value);
+    push('第三方担保', document.getElementById('hasGuarantor').checked ? '是' : '否');
+
+    // 3. 担保人信息（多担保人：标签后加担保人顺序数字，逐一输出）
+    const gList = readGuarantors();
+    gList.forEach((g, i) => {
+      const n = i + 1;
+      push('担保人/公司名' + n, g.name);
+      push('担保人性质' + n, g.type);
+      push('担保人代码' + n, csvText(g.code));
+      push('担保人证件号/统一代码' + n, csvText(g.id));
+      push('担保人/公司联系地址' + n, g.address);
+      push('担保人联系电话' + n, csvText(g.phone));
+      push('担保法人姓名' + n, g.legalRep);
+      push('担保联络人姓名' + n, g.contactName);
+      push('担保联络人电话' + n, csvText(g.contactPhone));
+    });
+
+    // 4. 卖方信息
+    push('卖方名称', (document.getElementById('sellerNameSelect') || {}).value || '');
+    push('卖方地址', document.getElementById('sellerAddress').value);
+    push('卖方简称', document.getElementById('sellerShortName').value);
+    // 5. 设备信息
+    push('产品名称', (document.getElementById('productNameSelect') || {}).value || '');
+    push('型号', (document.getElementById('modelSelect') || {}).value || '');
+    push('制造商', (document.getElementById('manufacturerSelect') || {}).value || '');
+    push('附属品', (document.querySelector('[name="accessories"]') || {}).value || '');
+    push('交付地', (document.querySelector('[name="deliveryAddress"]') || {}).value || '');
+    push('数量', document.getElementById('quantityInput').value);
+    push('产品编号', csvText(document.getElementById('productNoDisplay').value));
+    push('卖方担保', document.getElementById('hasSellerGuarantee').checked ? '是' : '否');
+    push('保证协议编号', csvText(document.getElementById('guaranteeAgreementNo').value));
+
+    // 5. 合同与交易条件信息
+    push('设备金额', amountForTpl(document.getElementById('equipAmount').value));
+    push('首付金额', amountForTpl(document.getElementById('downPayment').value));
+    push('首付比例(%)', document.getElementById('downPaymentRatio').value);
+    push('放贷金额', amountForTpl(document.getElementById('loanAmount').value));
+    push('年利率(%)', document.getElementById('annualRate').value);
+    push('期数', document.getElementById('leaseMonths').value);
+    push('租赁开始日', fmtDateSimple(document.getElementById('startDate').value));
+    push('支付开始日', fmtDateSimple(document.getElementById('payStartDate').value));
+    push('留购金', amountForTpl(document.getElementById('retainPrice').value));
+    push('保证金', amountForTpl(document.getElementById('deposit').value));
+    push('管理费', amountForTpl(document.getElementById('managementFee').value));
+    push('保证月', document.getElementById('guaranteeMonths').value);
+    push('合同金额', amountForTpl(document.getElementById('contractAmount').value));
+    push('租金总额', amountForTpl(document.getElementById('totalRent').value));
+    push('租赁利息', amountForTpl(document.getElementById('totalInterest').value));
+    push('不均等付款', document.getElementById('isUnequalPayment').checked ? '是' : '否');
+    push('百元取整', document.getElementById('isRound100').checked ? '是' : '否');
+
+    return pairs;
+  }
+
+  // ======== 多担保人：处理主合同模板中的担保人信息行 ========
+  // 新机租赁(S01)：附件3 表格末尾追加「承租人连带保证人的联系方式」对应的 5 行（项目序号+1）
+  // 售后回租(H01-非代理店)：联系方式表格末行复制「承租人保证人联系方式」行（项目序号+1）
+  // 追加行的项目序号 = 原序号 + (担保人序号 - 1)；占位符改为带序号，第2担保人 -> {guarantorName2} 等
+  function processGuarantorBlocks(docXml, contractType, count) {
+    if (!count || count <= 1) return docXml;
+    if (docXml.indexOf('{guarantorName}') === -1) return docXml;
+    const gPos = docXml.indexOf('{guarantorName}');
+    const tblStart = docXml.lastIndexOf('<w:tbl>', gPos);
+    const tblEnd = docXml.indexOf('</w:tbl>', gPos);
+    if (tblStart === -1 || tblEnd === -1 || tblEnd < tblStart) return docXml;
+    const tbl = docXml.slice(tblStart, tblEnd);
+
+    // 找出包含担保人占位符的表格行（连续的一段即为担保人信息块）
+    const rowRe = /<w:tr(?=[\s>])[\s\S]*?<\/w:tr>/g;
+    const rows = [];
+    let m;
+    while ((m = rowRe.exec(tbl)) !== null) {
+      rows.push({ xml: m[0], end: m.index + m[0].length });
+    }
+    const PH = ['guarantorName', 'guarantorAddress', 'guarantorPhone', 'guarantorContactName', 'guarantorContactPhone'];
+    const isBlockRow = r => PH.some(p => r.xml.indexOf('{' + p + '}') !== -1);
+    const idxs = [];
+    rows.forEach((r, i) => { if (isBlockRow(r)) idxs.push(i); });
+    if (!idxs.length) return docXml;
+    const first = idxs[0], last = idxs[idxs.length - 1];
+    let blockXml = '';
+    for (let i = first; i <= last; i++) blockXml += rows[i].xml;
+
+    // 原项目序号：S01 形如「（2）」；H01 形如「<w:t>9</w:t>」
+    let oldNum;
+    if (contractType === 'S') {
+      const mm = blockXml.match(/（(\d+)）/);
+      oldNum = mm ? parseInt(mm[1], 10) : 2;
+    } else {
+      const mm = blockXml.match(/<w:t>(\d+)<\/w:t>/);
+      oldNum = mm ? parseInt(mm[1], 10) : 9;
+    }
+
+    let appended = '';
+    for (let j = 2; j <= count; j++) {
+      const num = oldNum + (j - 1);
+      let copy = blockXml;
+      if (contractType === 'S') {
+        copy = copy.replace('（' + oldNum + '）', '（' + num + '）');
+      } else {
+        copy = copy.replace('<w:t>' + oldNum + '</w:t>', '<w:t>' + num + '</w:t>');
+      }
+      const sfx = String(j);
+      copy = copy
+        .replace(/\{guarantorName\}/g, '{guarantorName' + sfx + '}')
+        .replace(/\{guarantorAddress\}/g, '{guarantorAddress' + sfx + '}')
+        .replace(/\{guarantorPhone\}/g, '{guarantorPhone' + sfx + '}')
+        .replace(/\{guarantorContactName\}/g, '{guarantorContactName' + sfx + '}')
+        .replace(/\{guarantorContactPhone\}/g, '{guarantorContactPhone' + sfx + '}');
+      copy = sanitizeGuarantorXml(copy);
+      appended += copy;
+    }
+
+    const newTbl = tbl.slice(0, rows[last].end) + appended + tbl.slice(rows[last].end);
+    return docXml.slice(0, tblStart) + newTbl + docXml.slice(tblEnd);
+  }
+
+  // 复制行时：重排 paraId / textId 避免重复，并移除书签避免重名
+  function sanitizeGuarantorXml(xml) {
+    const HEX = '0123456789ABCDEF';
+    const rid = () => { let s = ''; for (let i = 0; i < 8; i++) s += HEX[Math.floor(Math.random() * 16)]; return s; };
+    xml = xml.replace(/w14:paraId="[0-9A-Fa-f]+"/g, () => 'w14:paraId="' + rid() + '"');
+    xml = xml.replace(/w14:textId="[0-9A-Fa-f]+"/g, () => 'w14:textId="' + rid() + '"');
+    xml = xml.replace(/<w:bookmarkStart\b[^>]*\/>/g, '').replace(/<w:bookmarkEnd\b[^>]*\/>/g, '');
+    return xml;
+  }
+
+  // 计算"将要下载"的文件名清单（与 downloadContract 实际打包内容保持一致）
+  // 下载文件统一使用「编号-」前缀
+  function noPrefix() {
+    const no = (document.getElementById('masterNoInput').value || '').trim().toUpperCase();
+    return no ? `${no}-` : '编号-';
+  }
+  // 去掉模板文件名开头的模块编号（如 S01-、S09 、S10-、S11-），只保留文件正文名
+  // 例：'S01-新机电子合同模板.docx' -> '新机电子合同.docx'
+  //     'S09 第三方担保函-个人（附件8）.docx' -> '第三方担保函-个人（附件8）.docx'
+  function stripModuleCode(fileName) {
+    let s = String(fileName).replace(/模板/g, '');      // 去掉「模板」二字
+    s = s.replace(/^[A-Za-z]\d{2}[\s\-]*/, '');          // 去掉形如 S01- / S09 / S10- 的前缀
+    return s.trim();
+  }
+  function buildFileList() {
+    const list = [];
+    const pre = noPrefix();
+    const contractType = document.getElementById('contractType').value || 'S';
+    const typeCN = contractTypeCN(contractType);
+    const defDir = contractType === 'H' ? 'H' : 'S';
+
+    // 匹配上下文：各维度当前取值（模板配置的「适用条件」在集合中命中即算满足）
+    const lesseeNature = (document.getElementById('lesseeNature') || {}).value || '企业';
+    const agencyVal = (document.getElementById('agencyType') || {}).value || '代理店';
+    const shortName = (document.getElementById('sellerShortName').value || '').trim();
+    const baseCtx = { '承租人性质': lesseeNature, '代理店': agencyVal, '卖方简称': shortName };
+
+    // 主合同：新机按承租人性质（企业/个人）；售后回租按代理店/非代理店（非代理店再分企业/个人）
+    const mainTpl = resolveTemplate('主合同', typeCN, baseCtx);
+    if (mainTpl) {
+      const dir = mainTpl.dir || defDir;
+      list.push({ name: pre + stripModuleCode(mainTpl.file), tpl: `${dir}/${mainTpl.file}`, key: '主合同', kind: 'main' });
+    } else {
+      list.push({ name: '（未配置【主合同】模板，请在超级管理页的“模板配置”中维护）', tpl: null, key: '主合同', kind: 'main', missing: true });
+    }
+
+    // 第三方担保函：按担保人性质取模板，并按担保人顺序逐个生成（文件名后缀取担保人名称）
+    if (document.getElementById('hasGuarantor').checked) {
+      const gList = readGuarantors();
+      gList.forEach((g, i) => {
+        const gType = (g.type === '个人') ? '个人' : '企业';
+        const gt = resolveTemplate('第三方担保函', typeCN, { '担保人性质': gType });
+        if (gt) {
+          const dir = gt.dir || defDir;
+          // 文件名中的「-个人 / -企业」改为「-担保人名」
+          const base = stripModuleCode(gt.file).replace(/\.docx$/i, '').replace(/[-－]\s*(个人|企业)\s*/g, '');
+          const gName = String(g.name || '').trim() || ('担保人' + (i + 1));
+          const name = `${pre}${base}-${gName}.docx`;
+          list.push({ name, tpl: `${dir}/${gt.file}`, key: `第三方担保函（${gType}）-${i + 1}`, kind: 'guarantorLetter', guarantorIdx: i + 1 });
+        } else {
+          list.push({ name: `（未配置【第三方担保函-${gType}】模板，请在超级管理页的“模板配置”中维护）`, tpl: null, key: '第三方担保函', missing: true });
+        }
+      });
+    }
+
+    // 保证协议：仅新机租赁 S 才生成
+    if (contractType === 'S' && document.getElementById('hasSellerGuarantee').checked) {
+      const st = resolveTemplate('保证协议', typeCN, baseCtx);
+      if (st) list.push({ name: pre + stripModuleCode(st.file), tpl: `${st.dir || 'S'}/${st.file}`, key: '保证协议' });
+    }
+
+    // 三方买卖合同：仅新机租赁按卖方简称匹配；售后回租不出该文件
+    if (contractType === 'S' && shortName && shortName !== '卖方新增') {
+      const tt = findTemplate('三方买卖合同', typeCN, { '卖方简称': shortName });
+      if (tt && tt.file) {
+        list.push({ name: pre + stripModuleCode(tt.file), tpl: `${tt.dir || 'S'}/${tt.file}`, key: `三方买卖合同（${shortName}）` });
+      } else {
+        list.push({ name: `（未配置卖方【${shortName}】的三方买卖合同模板）`, tpl: null, key: '三方买卖合同', missing: true });
+      }
+    }
+
+    return list;
+  }
+
+  // 预览：展示清单弹窗
+  async function previewFiles() {
+    await ensureFilenameLoaded();
+    const list = buildFileList();
+    const body = document.getElementById('fileListBody');
+    body.innerHTML = '';
+    if (!list.length) {
+      body.innerHTML = '<div class="file-list-empty">暂无可下载文件</div>';
+    } else {
+      list.forEach((f, i) => {
+        const div = document.createElement('div');
+        div.className = 'file-list-item';
+        const ico = f.isCsv ? '📊' : (f.missing ? '⚠️' : '📄');
+        div.innerHTML = `<span class="ico">${ico}</span><span>${i + 1}. ${f.name}</span>`;
+        if (f.missing) div.style.color = '#dc2626';
+        body.appendChild(div);
+      });
+    }
+    document.getElementById('fileListModal').style.display = 'flex';
+  }
+  function closeFileListModal() {
+    document.getElementById('fileListModal').style.display = 'none';
+  }
+
+  function loadFile(url, isBinary=false) {
+    return new Promise((resolve, reject) => {
+      let xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      if (isBinary) xhr.responseType = 'arraybuffer';
+      xhr.onload = () => {
+        if (xhr.status !== 200) {
+          reject(new Error(`加载失败(${xhr.status})：${url}（请确认该文件已放入站点对应目录）`));
+          return;
+        }
+        if (isBinary) {
+          // docx 本质是 zip，首2字节必须是 PK(0x50 0x4B)；若返回了 HTML 错误页等非二进制内容，提前抛出明确错误
+          const buf = xhr.response;
+          if (buf && buf.byteLength >= 2) {
+            const head = new Uint8Array(buf, 0, 2);
+            if (!(head[0] === 0x50 && head[1] === 0x4B)) {
+              reject(new Error(`模板文件无效或不存在：${url}（服务端返回的不是 docx 文件，请检查文件名与路径）`));
+              return;
+            }
+          }
+          resolve(buf);
+        } else {
+          resolve(xhr.responseText);
+        }
+      };
+      xhr.onerror = () => reject(new Error(`网络错误，无法加载：${url}`));
+      xhr.send();
+    });
+  }
+
+  // 校验所有必填项；返回 null 表示全部通过，否则返回第一个未填写项的提示信息，并聚焦到该输入框
+  function validateRequiredFields() {
+    const fail = (label, el) => {
+      if (el && typeof el.focus === 'function') {
+        try { el.focus(); el.scrollIntoView({behavior:'smooth', block:'center'}); } catch(e) {}
+      }
+      return `❌ 请填写必填项：${label}`;
+    };
+    const val = id => { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; };
+    const chk = id => document.getElementById(id).checked;
+    const contractType = val('contractType') || 'S';
+    const R = [];
+    // 基础必填（按页面顺序）
+    R.push(['合同制作日', 'makeDate']);
+    R.push(['合同制作人', 'maker']);
+    R.push(['编号', 'masterNoInput']);
+    R.push(['承租人', 'lesseeNameInput']);
+    R.push(['承租人证件号', 'lesseeId']);
+    R.push(['承租人电话', 'lesseePhone']);
+    R.push(['承租人地址', 'lesseeAddress']);
+    // 承租人邮编改为非必填，不再加入校验
+    const lesseeNature = val('lesseeNature') || '企业';
+    if (lesseeNature !== '个人') {
+      R.push(['法人姓名', 'legalRepName']);
+      R.push(['法人证件号', 'legalRepId']);
+      R.push(['法人电话', 'legalRepPhone']);
+    }
+    R.push(['联络人姓名', 'contactName']);
+    R.push(['联络人电话', 'contactPhone']);
+    if (contractType === 'H') {
+      R.push(['联络人职位', 'contactTitle']);
+      R.push(['付款负责人', 'paymentManager']);
+      R.push(['承租人性质', 'agencyType']);
+    }
+    // 第三方担保勾选时必填（多担保人：逐个担保人校验）
+    if (chk('hasGuarantor')) {
+      for (let i = 1; i <= guarantorCount; i++) {
+        const lp = `第${i}担保人：`;
+        R.push([lp + '担保人/公司名', gid('guarantorNameInput', i)]);
+        R.push([lp + '担保人证件号/统一代码', gid('guarantorId', i)]);
+        R.push([lp + '担保人/公司联系地址', gid('guarantorAddress', i)]);
+        R.push([lp + '担保人联系电话', gid('guarantorPhone', i)]);
+        const typeEl = document.getElementById(gid('guarantorType', i));
+        if (!typeEl || typeEl.value !== '个人') {
+          R.push([lp + '担保法人姓名', gid('guarantorLegalRep', i)]);
+        }
+        R.push([lp + '担保联络人姓名', gid('guarantorContactName', i)]);
+        R.push([lp + '担保联络人电话', gid('guarantorContactPhone', i)]);
+      }
+    }
+    // 卖方/设备/产品
+    if (contractType === 'S') {
+      // 新机租赁：卖方名称必填；卖方地址由卖方名称带出并锁定，不再校验
+      R.push(['卖方名称', 'sellerNameSelect']);
+    }
+    R.push(['产品名称', 'productNameSelect']);
+    R.push(['型号', 'modelSelect']);
+    R.push(['制造商', 'manufacturerSelect']);
+    R.push(['交付地', 'deliveryAddress']);
+    R.push(['数量', 'quantityInput']);
+    // 产品编号：仅售后回租（H）时必填
+    if (contractType === 'H') {
+      R.push(['产品编号', 'productNoDisplay']);
+    }
+    // 卖方担保勾选时必填（仅新机S生效，售后回租H已锁定不勾选）
+    if (contractType === 'S' && chk('hasSellerGuarantee')) {
+      R.push(['保证协议编号', 'guaranteeAgreementNo']);
+    }
+    // 合同金额区（自动计算项：首付比例、放贷金额、保证月、合同金额、租金总额、租赁利息、租赁利息 不校验）
+    R.push(['设备金额', 'equipAmount']);
+    R.push(['首付金额', 'downPayment']);
+    R.push(['年利率 (%)', 'annualRate']);
+    R.push(['期数', 'leaseMonths']);
+    R.push(['租赁开始日', 'startDate']);
+    R.push(['支付开始日', 'payStartDate']);
+    R.push(['留购金', 'retainPrice']);
+
+    for (const [label, id] of R) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const v = (el.value || '').trim();
+      if (!v) {
+        return { msg: fail(label, el) };
+      }
+    }
+    // 租金计划必须已测算
+    if (!calculatedData || !calculatedData.schedule || calculatedData.schedule.length === 0) {
+      return { msg: '❌ 请先填写设备金额、期数、租赁开始日、支付开始日等关键信息并点击「计算租金」' };
+    }
+    return null;
+  }
+
+  async function downloadContract() {
+    await ensureFilenameLoaded();   // 确保模板配置（filename 表）已加载
+    // 等待依赖库就绪：库文件为异步加载（含路径回退），避免用户点击过快时 JSZip/docxtemplater 尚未就位
+    for (let i = 0; i < 50 && (typeof window.JSZip === 'undefined' || typeof window.docxtemplater === 'undefined' || typeof window.PizZip === 'undefined'); i++) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (typeof window.JSZip === 'undefined') {
+      setStatus('生成失败：压缩库未加载成功，请检查站点根目录下的 js/jszip.min.js 是否存在', 'err');
+      return;
+    }
+    if (typeof window.docxtemplater === 'undefined' || typeof window.PizZip === 'undefined') {
+      setStatus('生成失败：文档生成库未加载成功，请检查站点根目录下的 js/ 中 docxtemplater.js、pizzip.min.js 是否存在', 'err');
+      return;
+    }
+    // 下载前强校验：编号必须为6位，首字母与合同类型一致
+    const masterNoInput = document.getElementById('masterNoInput');
+    const masterNoVal = masterNoInput.value.trim().toUpperCase();
+    const contractType = document.getElementById('contractType').value;
+    if (!masterNoVal || masterNoVal.length !== 6 || masterNoVal.charAt(0) !== contractType) {
+      setStatus(`❌ 请填写正确的编号：首字母必须为${contractType}，总长度6位（如 ${contractType}${currentYear}001）`, 'err');
+      masterNoInput.focus();
+      masterNoInput.style.borderColor = '#dc2626';
+      return;
+    }
+    // 校验所有必填项
+    const vRes = validateRequiredFields();
+    if (vRes) {
+      setStatus(vRes.msg, 'err');
+      return;
+    }
+    setStatus('正在生成文件...', 'ok');
+    try {
+      const form = document.getElementById('contractForm');
+      const data = {};
+      // 直接读取合并后的产品编号
+      data['productNo'] = document.getElementById('productNoDisplay').value.trim();
+      // 收集其他表单字段
+      new FormData(form).forEach((v,k) => {
+        if (k !== 'productNo') data[k] = v;
+      });
+      // 售后回租时「卖方名称」下拉被禁用、不参与表单提交，模板变量兜底为空
+      if (data.sellerName === undefined) data.sellerName = '';
+      // 承租人邮编：非必填，空值时用空格替代（避免模板里 {lesseeZip} 渲染为空）
+      if (!data.lesseeZip || !String(data.lesseeZip).trim()) data.lesseeZip = ' ';
+      // 租赁开始日 / 支付开始日：输入框 id 为 startDate / payStartDate，模板通配符为 leaseStartDate / payStartDate
+      if (!data.leaseStartDate && document.getElementById('startDate').value) {
+        data.leaseStartDate = document.getElementById('startDate').value;
+      }
+      if (!data.payStartDate && document.getElementById('payStartDate').value) {
+        data.payStartDate = document.getElementById('payStartDate').value;
+      }
+      // 确保租金计划已测算成功（用户测算后若又修改过金额/利率，calculatedData 会被 calcTrade 清空，
+      // 这里强制重算一次，避免 AR-Ledger 写不到租金明细）
+      if (!calculatedData || !calculatedData.schedule || calculatedData.schedule.length === 0) {
+        calculateRent();
+      }
+      if (calculatedData) {
+        // 仅补充模板需要、表单里没有的测算派生字段；不得覆盖用户录入的表单字段
+        // （calculatedData 里的 equip/down/deposit/mgmtFee/retain 是数字，键名与表单字段不同，
+        //   若整体 Object.assign 会污染 data，这里改为按需挑选）
+        const derived = ['schedule', 'totalRent', 'totalInterest', 'contractAmount', 'principal', 'firstMonthRent', 'lastPaymentDate'];
+        derived.forEach(k => { if (calculatedData[k] !== undefined) data[k] = calculatedData[k]; });
+      }
+      // 一般日期通配符统一为「yyyy年m月d日」格式（合同制作日、租赁开始日、支付开始日、最后还款日等）
+      ['leaseStartDate', 'payStartDate', 'lastPaymentDate', 'makeDate'].forEach(k => {
+        if (data[k]) data[k] = fmtDateCN(data[k]);
+      });
+      // 金额字段统一格式化：空白 / 非法值写 0.00，其余写 1,234.56
+      applyAmountFormat(data);
+
+      // 担保人数据：第1担保人沿用原键名，第 n(>=2) 担保人在键名后加序号
+      // （与模板复制行后生成的占位符 {guarantorName2} 等保持一致）
+      const gList = readGuarantors();
+      gList.forEach((g, i) => {
+        const sfx = (i === 0) ? '' : String(i + 1);
+        data['guarantorName' + sfx] = g.name;
+        data['guarantorAddress' + sfx] = g.address;
+        data['guarantorPhone' + sfx] = g.phone;
+        data['guarantorContactName' + sfx] = g.contactName;
+        data['guarantorContactPhone' + sfx] = g.contactPhone;
+        data['guarantorId' + sfx] = g.id;
+        data['guarantorLegalRep' + sfx] = g.legalRep;
+        data['guarantorType' + sfx] = g.type;
+      });
+      if (!data.guarantorName) data.guarantorName = '';
+
+      let zip = new JSZip();
+      // 依据勾选项与卖方简称动态决定要打包的模板（清单与"预览待下载文件清单"完全一致）
+      const fileList = buildFileList();
+      const templates = fileList.filter(f => f.tpl);
+
+      for (let item of templates) {
+        const tpl = item.tpl;
+        let buf = await loadFile(`${SITE_ROOT()}templates/${tpl}`, true);
+        let zipTpl = new PizZip(buf);
+        
+        // 动态处理租金支付计划表：
+        // 规则：
+        //  - 保留模板的表头行（w14:paraId="2BDE74B1"）
+        //  - 总期数 ≤36：在表头与「留购价格」行之间填入计划，留购行保留在末尾；计划末行不加粗下边框
+        //  - 总期数 >36：第 1 页只填前 36 期，之后插入分页符并新建同结构表格；
+        //    新表格带同样表头，续填剩余期数，末尾放留购价格行
+        if (calculatedData && calculatedData.schedule && calculatedData.schedule.length > 0) {
+          const schedule = calculatedData.schedule;
+          const totalTerms = schedule.length;
+
+          const HEX = '0123456789ABCDEF';
+          function rid() {
+            let s = '';
+            for (let i = 0; i < 8; i++) s += HEX[Math.floor(Math.random() * 16)];
+            return s;
+          }
+          // 单个单元格：居中或右对齐，可选单元格边框
+          function cellXml(w, text, align, borders) {
+            return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${borders || ''}</w:tcPr>`
+              + `<w:p w14:paraId="${rid()}" w14:textId="77777777" w:rsidR="00D42B5E" w:rsidRDefault="00D42B5E" w:rsidP="00D42B5E">`
+              + `<w:pPr><w:widowControl/><w:jc w:val="${align}"/>`
+              + `<w:rPr><w:rFonts w:hint="eastAsia"/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr></w:pPr>`
+              + `<w:r><w:rPr><w:rFonts w:hint="eastAsia"/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>`
+              + `<w:t xml:space="preserve">${text === undefined || text === null ? '' : text}</w:t></w:r></w:p></w:tc>`;
+          }
+
+          // 边框：左外侧单线、左列右侧双线；右列左侧双线、右外侧单线（与模板保持一致）
+          const B_LEFT = '<w:tcBorders><w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders>';
+          const B_MID_R = '<w:tcBorders><w:right w:val="double" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders>';
+          const B_MID_L = '<w:tcBorders><w:left w:val="double" w:sz="4" w:space="0" w:color="auto"/></w:tcBorders>';
+          const B_RIGHT = '<w:tcBorders><w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders>';
+
+          // 生成单行：左列第 idxL 期 / 右列第 idxR 期（右列无数据时留空）
+          function generateRowXML(idxL, idxR) {
+            const L = schedule[idxL - 1];
+            const R = idxR ? schedule[idxR - 1] : null;
+            return '<w:tr w:rsidR="00D42B5E" w14:paraId="' + rid() + '" w14:textId="77777777" w:rsidTr="00742747">'
+              + '<w:trPr><w:jc w:val="right"/></w:trPr>'
+              + cellXml(844, idxL, 'center', B_LEFT)
+              + cellXml(2122, fmtDateSlash(L.date), 'center', '')
+              + cellXml(1895, amountForTpl(L.rent), 'right', B_MID_R)
+              + cellXml(843, R ? idxR : '', 'center', B_MID_L)
+              + cellXml(2121, R ? fmtDateSlash(R.date) : '', 'center', '')
+              + cellXml(1895, R ? amountForTpl(R.rent) : '', 'right', B_RIGHT)
+              + '</w:tr>';
+          }
+
+          // 按起止期号（含）生成一批计划行 XML（startIdx/endIdx 是实际期号，1-based）
+          function buildRowsXML(startIdx, endIdx) {
+            let xml = '';
+            const n = endIdx - startIdx + 1;
+            const leftCount = Math.ceil(n / 2);
+            for (let i = 0; i < leftCount; i++) {
+              const idxL = startIdx + i;
+              const idxR = (idxL + leftCount) <= endIdx ? (idxL + leftCount) : null;
+              xml += generateRowXML(idxL, idxR);
+            }
+            return xml;
+          }
+
+          // 定位到模板中的支付计划表（含 w14:paraId="2BDE74B1" 表头的 <w:tbl>）
+          let docXml = zipTpl.file('word/document.xml').asText();
+          const headerRe = /<w:tr w:rsidR="00D42B5E" w14:paraId="2BDE74B1"[\s\S]*?<\/w:tr>/;
+          const hm = docXml.match(headerRe);
+          if (hm) {
+            const headerEnd = hm.index + hm[0].length;
+            const headerRow = hm[0];
+            const tblStart = docXml.lastIndexOf('<w:tbl>', hm.index);
+            const tblEnd = docXml.indexOf('</w:tbl>', headerEnd);
+            if (tblEnd > -1 && tblStart > -1) {
+              const tblOpen = docXml.slice(tblStart, hm.index);
+              const middle = docXml.slice(headerEnd, tblEnd);
+              // 定位「留购价格」行
+              const retainRe = /<w:tr(?=[\s>])[\s\S]*?<\/w:tr>/g;
+              let retainRow = null, m2;
+              while ((m2 = retainRe.exec(middle)) !== null) {
+                const rowText = m2[0].replace(/<[^>]+>/g, '');
+                if (rowText.indexOf('留') > -1 && rowText.indexOf('购') > -1) {
+                  retainRow = m2[0];
+                  break;
+                }
+              }
+              // 分页符段落：表格后强制换页
+              const PAGE_BREAK = '<w:p w14:paraId="' + rid() + '" w14:textId="77777777">'
+                + '<w:r><w:br w:type="page"/></w:r></w:p>';
+
+              if (totalTerms <= 36) {
+                const rowsXml = buildRowsXML(1, totalTerms);
+                docXml = docXml.slice(0, headerEnd) + rowsXml + (retainRow || '') + docXml.slice(tblEnd);
+              } else {
+                // 第一页填 1-36 期，关闭原表格；分页；新表格带表头 + 续填 + 留购行
+                const firstRows = buildRowsXML(1, 36);
+                const restRows = buildRowsXML(37, totalTerms);
+                const secondTbl = tblOpen + headerRow + restRows + (retainRow || '') + '</w:tbl>';
+                docXml = docXml.slice(0, headerEnd) + firstRows + '</w:tbl>' + PAGE_BREAK + secondTbl + docXml.slice(tblEnd + '</w:tbl>'.length);
+              }
+            }
+          }
+          zipTpl.file('word/document.xml', docXml);
+        }
+
+        // 多担保人：复制主合同模板中的担保人信息行，追加第2及以后担保人的信息行
+        if (item.kind === 'main' && gList.length > 1) {
+          const docXmlG = zipTpl.file('word/document.xml').asText();
+          const newXmlG = processGuarantorBlocks(docXmlG, contractType, gList.length);
+          if (newXmlG !== docXmlG) zipTpl.file('word/document.xml', newXmlG);
+        }
+
+        // 主合同使用完整 data；担保函按对应担保人信息渲染（文件名已带 -序号）
+        let renderData = data;
+        if (item.kind === 'guarantorLetter') {
+          const g = gList[item.guarantorIdx - 1] || {};
+          renderData = Object.assign({}, data, {
+            guarantorName: g.name || '',
+            guarantorAddress: g.address || '',
+            guarantorPhone: g.phone || '',
+            guarantorId: g.id || '',
+            guarantorLegalRep: g.legalRep || ''
+          });
+        }
+        let doc = new window.docxtemplater(zipTpl, {delimiters:{start:'{', end:'}'}});
+        doc.render(renderData);
+        let out = doc.getZip().generate({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+        zip.file(item.name, out);
+      }
+
+      let blob = await zip.generateAsync({type:'blob'});
+      const zipName = (noPrefix() === '编号-') ? '合同文件_空白.zip' : `合同文件_${noPrefix().slice(0, -1)}.zip`;
+      saveAs(blob, zipName);
+      setStatus('✅ 文件下载成功，正在回填到数据库…', 'ok');
+      // 下载成功后回填 d1：年度/保证协议/第三方担保/企业个人担保数/产品编号/合同状态
+      backfillD1().then(r => {
+        if (r && r.ok) {
+          const warn = !!(r.msg && r.msg.indexOf('失败') > -1);
+          if (warn) setStatus('⚠️ 文件下载成功，但部分数据未写入数据库，请检查：' + (r.msg || ''), 'err');
+          else setStatus('✅ 文件下载成功，已回填合同信息到数据库' + (r.msg || ''), 'ok');
+          askContinueEntry();
+        } else {
+          setStatus('⚠️ 文件下载成功，但回填数据库失败：' + (r && r.msg ? r.msg : '未知错误'), 'err');
+        }
+      }).catch(e => {
+        setStatus('⚠️ 文件下载成功，但回填数据库失败：' + e.message, 'err');
+      });
+    } catch(e) {
+      console.error(e);
+      setStatus('生成失败：' + e.message, 'err');
+    }
+  }
+
+  // ===== 提交/下载完成后的收尾：提示是否继续录入 =====
+  // 「确定」= 刷新页面、清空当前录入数据，留在本页继续录入下一份；
+  // 「取消」= 返回主界面。
+  function askContinueEntry() {
+    setTimeout(function () {
+      var go = window.confirm('是否继续录入？\n\n点击「确定」：清空当前页面数据，继续录入下一份合同；\n点击「取消」：返回主界面。');
+      if (go) {
+        window.location.reload();
+      } else {
+        window.location.href = SITE_ROOT() + 'index.html';
+      }
+    }, 300);
+  }
+
+  // ===== 录入合同信息：不生成、不下载 zip，仅把合同（含应收、扩展数据）预录入数据库 =====
+  // 后续可在「操作选择 - 修改合同」中提取该编号，修改后再下载。
+  async function submitContractInfo() {
+    await ensureFilenameLoaded();
+    // 编号校验（与下载一致）
+    const masterNoInput = document.getElementById('masterNoInput');
+    const masterNoVal = masterNoInput.value.trim().toUpperCase();
+    const contractType = document.getElementById('contractType').value;
+    if (!masterNoVal || masterNoVal.length !== 6 || masterNoVal.charAt(0) !== contractType) {
+      setStatus(`❌ 请填写正确的编号：首字母必须为${contractType}，总长度6位（如 ${contractType}${currentYear}001）`, 'err');
+      masterNoInput.focus();
+      masterNoInput.style.borderColor = '#dc2626';
+      return;
+    }
+    // 必填项校验（与下载一致）
+    const vRes = validateRequiredFields();
+    if (vRes) { setStatus(vRes.msg, 'err'); return; }
+    // 租金计划未测算时先测算（与下载一致）
+    if (!calculatedData || !calculatedData.schedule || calculatedData.schedule.length === 0) calculateRent();
+    setStatus('⏳ 正在录入合同信息，请稍候…', 'ok');
+    try {
+      const r = await backfillD1();
+      if (r && r.ok) {
+        const warn = !!(r.msg && r.msg.indexOf('失败') > -1);
+        if (warn) setStatus('⚠️ 合同信息已录入，但有部分数据未写入，请检查：' + (r.msg || ''), 'err');
+        else setStatus('✅ 合同信息已录入（未生成合同文件，可在「修改合同」中提取后再下载）' + (r.msg || ''), 'ok');
+        askContinueEntry();
+      } else {
+        setStatus('⚠️ 提交失败：' + ((r && r.msg) ? r.msg : '未知错误'), 'err');
+      }
+    } catch (e) {
+      setStatus('⚠️ 提交失败：' + e.message, 'err');
+    }
+  }
+
+  // 工具：日期 yyyy-mm-dd -> yyyy/m/d
+  function toSlashDate(s) {
+    if (!s) return '';
+    const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[1]}/${parseInt(m[2],10)}/${parseInt(m[3],10)}`;
+    return s;
+  }
+  function parseMoney(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).replace(/[¥,\s]/g, '').trim();
+    if (s === '') return null;
+    const n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+  // 日期加 days 天，输出 yyyy/m/d
+  function addDaysSlash(dateStr, days) {
+    const d = parseDate(dateStr);
+    if (!d) return '';
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  // ===== 应收数据写入（AR-Ledger）=====
+  // 首选后端整批替换接口（先删该合同全部旧记录，再按顺序写入）；
+  // 若后端未更新（接口不存在）则自动回退为「循环清空旧记录 + 逐条写入」，保证应收数据能落库。
+  async function writeArLedger(no, rows) {
+    try {
+      const res = await fetch('/api/contract/ar-replace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ no: no, rows: rows })
+      });
+      if (res.status !== 404) {
+        const d = await res.json().catch(() => null);
+        if (d && d.success) return { ok: true, count: d.inserted, mode: 'replace' };
+        return { ok: false, msg: (d && d.message) ? d.message : ('HTTP ' + res.status) };
+      }
+      // 404：后端缺少整批替换接口 → 继续走下面的回退方案
+    } catch (e) { /* 网络异常 → 回退 */ }
+
+    try {
+      // 回退①：按合同编号循环删除旧记录（单次检索上限 20 条，循环直至清空）
+      for (let guard = 0; guard < 60; guard++) {
+        const sr = await fetch('/api/search?table=AR-Ledger&field=合同编号&value=' + encodeURIComponent(no));
+        const sd = await sr.json().catch(() => null);
+        const list = (sd && sd.success && sd.rows) ? sd.rows.filter(r => String(r['合同编号'] || '').trim() === no) : [];
+        if (!list.length) break;
+        for (const r of list) {
+          const key = (r['__key'] !== undefined && r['__key'] !== null) ? r['__key'] : null;
+          await fetch('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'AR-Ledger', key: key }) });
+        }
+      }
+      // 回退②：逐条写入新应收
+      let cnt = 0, firstErr = '';
+      for (const row of rows) {
+        const res = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: 'AR-Ledger', data: row }) });
+        const d = await res.json().catch(() => null);
+        if (d && d.success) cnt++;
+        else if (!firstErr) firstErr = (d && d.message) ? d.message : ('HTTP ' + res.status);
+      }
+      if (cnt > 0) return { ok: true, count: cnt, mode: 'fallback' };
+      return { ok: false, msg: firstErr || '应收数据写入失败（请确认后端 _worker.js 已更新并在超级管理页执行「一键初始化数据库」）' };
+    } catch (e) { return { ok: false, msg: e.message }; }
+  }
+
+  // 下载成功后回填 d1
+  async function backfillD1() {
+    const no = (document.getElementById('masterNoInput').value || '').trim().toUpperCase();
+    if (!no) return { ok: false, msg: '未获取到合同编号' };
+    const contractTypeCode = document.getElementById('contractType').value; // S/H
+    const contractTypeName = contractTypeCode === 'S' ? '新机租赁' : '售后回租';
+    const makeDateRaw = document.getElementById('makeDate').value || '';
+    const year = makeDateRaw ? parseInt(String(makeDateRaw).match(/(\d{4})/)[1], 10) : new Date().getFullYear();
+
+    // 2) 保证协议：勾选填编号；没勾选填"无"
+    const hasSellerGuarantee = document.getElementById('hasSellerGuarantee').checked;
+    let guaranteeAgreementNo = '无';
+    if (hasSellerGuarantee) {
+      guaranteeAgreementNo = (document.getElementById('guaranteeAgreementNo').value || '').trim() || '无';
+    }
+
+    // 3) 第三方担保/均等否
+    const hasGuarantor = document.getElementById('hasGuarantor').checked;
+    const thirdPartyGuarantee = hasGuarantor ? '有' : '无';
+    const isUnequal = document.getElementById('isUnequalPayment').checked;
+    const equalFlag = isUnequal ? '否' : '是';
+
+    // 4) 企业担保数/个人担保数：统计担保人列表
+    let entCount = 0, perCount = 0;
+    const guarantorCodes = ['', '', '', '', ''];
+    if (hasGuarantor) {
+      const list = document.getElementById('guarantorList');
+      const items = list.querySelectorAll('.guarantor-block');
+      items.forEach((block, idx) => {
+        // gid(base, i): 第1个用 base，第 i 个用 base+i
+        const typeId = (idx === 0) ? 'guarantorType' : 'guarantorType' + (idx + 1);
+        const codeId = (idx === 0) ? 'guarantorCode' : 'guarantorCode' + (idx + 1);
+        const typeSel = document.getElementById(typeId);
+        const codeInput = document.getElementById(codeId);
+        let gtype = '企业';
+        if (typeSel) gtype = typeSel.value || '企业';
+        if (gtype === '个人') perCount++; else entCount++;
+        if (codeInput && idx < 5) {
+          const code = (codeInput.value || '').trim();
+          guarantorCodes[idx] = (code && code.indexOf('新增') === -1) ? code : '';
+        }
+      });
+    }
+
+    // 5) 产品编号：页面输入为空→contract 中产品编号留空（无论多少数量），不新增 product；
+    //    页面有值、数量=1→直接填；数量>1→填「组合-编号」并在 product 新增一条组合记录。
+    let productNo = (document.getElementById('productNoDisplay').value || '').trim();
+    const quantity = parseInt(document.getElementById('quantityInput').value) || 1;
+    let needInsertProduct = false;
+    let productRow = null;
+    if (!productNo) {
+      productNo = ''; // 无论数量多少，页面为空即留空
+    } else if (quantity > 1 && productNo.indexOf('组合-') === -1) {
+      // 数量>1且已输入多个编号（用"、"拼接），contract填"组合-"+编号，product增加一条
+      productNo = '组合-' + no;
+      needInsertProduct = true;
+      productRow = {
+        '批量组编号': '组合-' + no,
+        '产品编号': document.getElementById('productNoDisplay').value.trim(),
+        '编号': no
+      };
+    }
+
+    // 6) 合同状态：未记帐
+    // 合同制作日、租赁开始日等
+    const makeDate = toSlashDate(makeDateRaw);
+    const startDate = toSlashDate(document.getElementById('startDate').value || '');
+
+    // 卖方简称（从 sellerShortName 输入框取；或从下拉选项文本对应）
+    let sellerShort = '';
+    if (contractTypeCode === 'S') {
+      const sn = document.getElementById('sellerShortName');
+      sellerShort = (sn && sn.value && sn.value !== '卖方新增') ? sn.value.trim() : '';
+    }
+    const customerCode = (document.getElementById('customerCode').value || '').trim();
+    const productName = (document.getElementById('productNameSelect') || {}).value || '';
+    const model = (document.getElementById('modelSelect') || {}).value || '';
+    const accessories = (document.querySelector('[name="accessories"]') || {}).value || '无';
+    const deliveryAddress = (document.getElementById('deliveryAddress') || {}).value || '';
+    const contractNo = (document.getElementById('contractNoDisplay') || {}).value || no;
+    const salesContractNo = (document.getElementById('salesContractNoDisplay') || {}).value || '';
+
+    const contractAmount = parseMoney(document.getElementById('contractAmount').value);
+    const equipAmount    = parseMoney(document.getElementById('equipAmount').value);
+    const totalInterest  = parseMoney(document.getElementById('totalInterest').value);
+    const annualRateRaw  = (document.getElementById('annualRate').value || '').trim();
+    let rate = null;
+    if (annualRateRaw) {
+      const n = Number(annualRateRaw);
+      if (!isNaN(n)) rate = n / 100; // 页面填百分数，数据库存小数
+    }
+    const periods = parseInt(document.getElementById('leaseMonths').value) || 0;
+    const downPayment = parseMoney(document.getElementById('downPayment').value);
+    const deposit     = parseMoney(document.getElementById('deposit').value);
+    const mgmtFee     = parseMoney(document.getElementById('managementFee').value);
+    const retainPrice = parseMoney(document.getElementById('retainPrice').value);
+
+    // 查找现有合同记录（用编号查），取序号作 key
+    let existingKey = null;
+    let existingRow = null;
+    try {
+      const searchRes = await fetch(`/api/search?table=contract&field=编号&value=${encodeURIComponent(no)}`);
+      const sd = await searchRes.json();
+      if (sd.success && sd.rows && sd.rows.length) {
+        // 精确匹配编号
+        const matched = sd.rows.find(r => String(r['编号']||'').trim() === no);
+        if (matched) { existingKey = matched['序号']; existingRow = matched; }
+      }
+    } catch(e) { /* 查不到即新增 */ }
+
+    const data = {
+      '合同状态': '未记帐',
+      '年度': year,
+      '合同类型': contractTypeName,
+      '编号': no,
+      '合同制作人': (document.getElementById('maker') || {}).value || '',
+      '卖方简称': sellerShort || null,
+      '合同制作日': makeDate || null,
+      '客户代码': (customerCode && customerCode.indexOf('新增') === -1) ? customerCode : null,
+      '承租人': (document.getElementById('lesseeNameInput') || {}).value || '',
+      '产品名称': productName || null,
+      '产品编号': productNo || null,
+      '型号': model || null,
+      '附属品': accessories || null,
+      '数量': quantity,
+      '交付地': deliveryAddress || null,
+      '租赁开始日': startDate || null,
+      '合同号': contractNo,
+      '合同金额': contractAmount,
+      '设备金额': equipAmount,
+      '利率': rate,
+      '租赁利息': totalInterest,
+      '期数': periods,
+      '首付金额': downPayment,
+      '保证金': deposit,
+      '管理费': mgmtFee,
+      '留购金': retainPrice,
+      '保证协议编号': guaranteeAgreementNo,
+      '买卖/转卖合同编号': salesContractNo || null,
+      '均等否': equalFlag,
+      '第三方担保否': thirdPartyGuarantee,
+      '企业担保数': (entCount > 0) ? entCount : null,
+      '个人担保数': (perCount > 0) ? perCount : null,
+      '担保人代码1': guarantorCodes[0] || null,
+      '担保人代码2': guarantorCodes[1] || null,
+      '担保人代码3': guarantorCodes[2] || null,
+      '担保人代码4': guarantorCodes[3] || null,
+      '担保人代码5': guarantorCodes[4] || null,
+      '验收日': null,
+      '放款日': null,
+      '结清日': null,
+    };
+
+    // 售后回租：后端会自动清空卖方简称、验收日
+    // 重复提交/重复下载：按编号定位原记录后用本次新内容整条覆盖（不合并旧值，避免残留脏数据）
+    const body = existingKey ? { table: 'contract', key: existingKey, data }
+                             : { table: 'contract', data };
+    const saveRes = await fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const sd = await saveRes.json();
+
+    // 如需要，新增 product 组合记录（重复下载时先清掉该合同旧组合记录再写入，避免残留旧数据）
+    let prodMsg = '';
+    if (needInsertProduct && productRow) {
+      try {
+        // 先删除该「编号」下已存在的组合记录
+        try {
+          const pre = await fetch(`/api/search?table=product&field=编号&value=${encodeURIComponent(no)}`);
+          const pd = await pre.json();
+          if (pd && pd.success && pd.rows && pd.rows.length) {
+            const olds = pd.rows.filter(r => String(r['编号']||'').trim() === no);
+            for (const o of olds) {
+              const dk = (o['__key'] !== undefined && o['__key'] !== null) ? o['__key'] : o['rowid'];
+              if (dk === undefined || dk === null) continue;
+              try {
+                await fetch('/api/delete', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ table: 'product', key: dk })
+                });
+              } catch(e) { /* 忽略单条失败 */ }
+            }
+          }
+        } catch(e) { /* 预查询失败则直接新增 */ }
+        const insRes = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ table: 'product', data: productRow })
+        });
+        const insd = await insRes.json();
+        prodMsg = insd.success ? '；已在product表写入组合编号' : ('；product写入失败：' + (insd.message||''));
+      } catch(e) { prodMsg = '；product写入异常：' + e.message; }
+    }
+
+    if (!(sd && sd.success)) {
+      return { ok: false, msg: (sd && sd.message) || '保存合同失败' };
+    }
+
+    // 7) 回填 AR-Ledger（先删除该合同旧记录，再按顺序整批覆盖）：
+    //    顺序固定为 保证金（如有）→ 管理费 → 首付款 → 租金（逐期）→ 留购金
+    let arMsg = '';
+    try {
+      const maker = (document.getElementById('maker') || {}).value || '';
+      const lessee = (document.getElementById('lesseeNameInput') || {}).value || '';
+      const startDateInput = document.getElementById('startDate').value || '';
+      const periodsVal = periods || 0;
+
+      // 首付/管理费/保证金的支付日 = 租赁开始日 + 7
+      const payDateEarlySlash = addDaysSlash(startDateInput, 7);
+      // 留购金支付日 = 最后一期租金日期（优先取租金计划末行，与租金完全一致）
+      const lastRentDateSlash = (() => {
+        if (calculatedData && calculatedData.schedule && calculatedData.schedule.length) {
+          const last = calculatedData.schedule[calculatedData.schedule.length - 1];
+          if (last && last.date) return String(last.date).replace(/-/g, '/');
+        }
+        if (!startDateInput || periodsVal <= 0) return '';
+        const d = avoidWeekendVBA(addMonthsDate(parseDate(startDateInput), periodsVal));
+        return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+      })();
+
+      const arCommon = {
+        '合同状态': '未记帐',
+        '负责': maker,
+        '承租人': lessee,
+        '合同类型': contractTypeName,
+        '合同编号': no,
+        '租赁开始日': startDate || null,
+      };
+      const arRows = [];
+      // ① 保证金：仅 >0 时写入；仅填合同应收金额，本金利息0
+      if (deposit && deposit > 0) {
+        arRows.push(Object.assign({}, arCommon, {
+          '款项类别': '保证金',
+          '期数': 1,
+          '应付日期': payDateEarlySlash || null,
+          '合同应收金额': deposit,
+          '应收本金金额': 0,
+          '应收利息金额': 0,
+        }));
+      }
+      // ② 管理费：无论金额都写入；仅填合同应收金额，本金利息0
+      arRows.push(Object.assign({}, arCommon, {
+        '款项类别': '管理费',
+        '期数': 1,
+        '应付日期': payDateEarlySlash || null,
+        '合同应收金额': mgmtFee || 0,
+        '应收本金金额': 0,
+        '应收利息金额': 0,
+      }));
+      // ③ 首付款：无论金额都写入；金额填入合同应收金额与应收本金金额，利息0
+      arRows.push(Object.assign({}, arCommon, {
+        '款项类别': '首付款',
+        '期数': 1,
+        '应付日期': payDateEarlySlash || null,
+        '合同应收金额': downPayment || 0,
+        '应收本金金额': downPayment || 0,
+        '应收利息金额': 0,
+      }));
+      // ④ 租金：按租金计划逐期写入（期数=期序；本金/利息取计划值）
+      const sch = (calculatedData && calculatedData.schedule) ? calculatedData.schedule : [];
+      sch.forEach((r) => {
+        const d = r && r.date ? String(r.date).replace(/-/g, '/') : '';
+        arRows.push(Object.assign({}, arCommon, {
+          '款项类别': '租金',
+          '期数': Number(r.idx) || 0,
+          '应付日期': d || null,
+          '合同应收金额': r.rent || 0,
+          '应收本金金额': r.principal || 0,
+          '应收利息金额': r.interest || 0,
+        }));
+      });
+      if (!sch.length) arMsg += '；提示：租金计划为空，未能写入租金明细';
+      // ⑤ 留购金：应付日期=最后一期租金；金额填入合同应收金额、应收利息金额，本金0
+      arRows.push(Object.assign({}, arCommon, {
+        '款项类别': '留购金',
+        '期数': 1,
+        '应付日期': lastRentDateSlash || null,
+        '合同应收金额': retainPrice || 0,
+        '应收本金金额': 0,
+        '应收利息金额': retainPrice || 0,
+      }));
+
+      // 写入应收：优先后端整批替换（先删该合同全部旧记录，再按 保证金→管理费→首付款→租金→留购金 顺序写入）
+      const wr = await writeArLedger(no, arRows);
+      if (wr && wr.ok) {
+        arMsg += '；应收数据已写入 ' + (wr.count || arRows.length) + ' 条';
+      } else {
+        arMsg += '；应收数据回填失败：' + ((wr && wr.msg) || '未知错误');
+      }
+    } catch(e) {
+      arMsg += '；应收数据回填异常：' + e.message;
+    }
+
+
+    // 8) 回填 data 表：支付开始日、百元取整否、全部不均等期次金额（均等期留空）
+    let dataMsg = '';
+    try {
+      const payStart = document.getElementById('payStartDate').value || '';
+      const isRound = document.getElementById('isRound100').checked;
+      const isUnequal = document.getElementById('isUnequalPayment').checked;
+      const fields = {
+        '支付开始日': payStart ? toSlashDate(payStart) : null,
+        '百元取整否': isRound ? '是' : '否'
+      };
+      const unequalMap = {};
+      if (isUnequal) {
+        document.querySelectorAll('#unequalInputs input[data-idx]').forEach(inp => {
+          const i = parseInt(inp.dataset.idx, 10);
+          const n = parseMoney(inp.value);
+          if (i >= 1 && i <= 60 && n !== null && n !== undefined && !isNaN(n) && n > 0) unequalMap[i] = n;
+        });
+      }
+      for (let i = 1; i <= 60; i++) fields['第' + i + '期'] = (unequalMap[i] !== undefined) ? unequalMap[i] : null;
+      const dr = await writeDataRow(no, fields);
+      if (dr && dr.success) dataMsg = '；已回填合同扩展数据';
+      else dataMsg = '；合同扩展数据回填失败：' + ((dr && dr.message) || '未知错误') + '（若提示表不存在，请在超级管理页重新执行「一键初始化数据库」）';
+    } catch (e) { dataMsg = '；合同扩展数据回填异常：' + e.message; }
+
+    return { ok: true, msg: prodMsg + arMsg + dataMsg };
+  }
+
+  function setStatus(msg, type) {
+    let el = document.getElementById('statusMsg');
+    el.className = `status-msg ${type}`;
+    el.innerText = msg;
+    setTimeout(() => el.style.display = 'block', 50);
+  }
+
+  // 初始化担保人状态（DOM 已就绪时确保第1担保人分块存在）
+  if (!document.getElementById('guarantorList').children.length) {
+    renderGuarantors([{ type: '企业', code: 'DB 新增' }]);
+  }
+</script>
+</body>
+</html>

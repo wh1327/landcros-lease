@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收证填写</title>
+  <style>
+    :root { --primary: #2563eb; --border: #e2e8f0; --bg: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 20px; background: var(--bg); color: #1e293b; font-size: 14px; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1 { font-size: 22px; font-weight: 700; margin: 0; color: #0f172a; text-align: left; }
+    .tip { font-size: 13px; color: #64748b; margin-top: 4px; text-align: left; }
+    .tip .star { color: #dc2626; font-weight: bold; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+    .card-title { font-size: 16px; font-weight: 600; margin: 0 0 16px 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: #0f172a; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; align-items: flex-end; }
+    .form-row:last-child { margin-bottom: 0; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; position: relative; flex: 1 1 180px; min-width: 160px; }
+    .form-group label { font-size: 13px; color: #475569; font-weight: 500; white-space: nowrap; }
+    .required::after { content: " *"; color: #dc2626; font-weight: bold; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; transition: border .15s; font-family: inherit; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+    .form-group textarea { resize: vertical; min-height: 70px; line-height: 1.6; }
+    .form-group.w-xs { flex: 0 0 auto; max-width: 100px; min-width: 90px; }
+    .form-group.w-sm { flex: 0 0 auto; max-width: 160px; min-width: 140px; }
+    .form-group.w-md { flex: 0 0 auto; max-width: 200px; min-width: 180px; }
+    .form-group.w-code { flex: 0 0 auto; max-width: 220px; min-width: 180px; }
+    .form-group.w-lg { flex: 0 0 auto; max-width: 260px; min-width: 220px; }
+    .form-group.w-xl { flex: 2 1 auto; max-width: 420px; min-width: 280px; }
+    .form-group.w-pn { flex: 1 1 auto; max-width: 480px; min-width: 260px; }
+    .form-group.w-full { flex: 1 1 100%; min-width: 100%; }
+    .form-group input[readonly], .form-group select[readonly] { background: #f8fafc; cursor: pointer; }
+    .btn { padding: 12px 20px; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all .15s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-preview { background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+    .btn-preview:hover { background: #e2e8f0; }
+    .actions-bottom { display: flex; gap: 12px; align-items: stretch; }
+    .actions-bottom .btn { flex: 1; }
+    .status-msg { font-size: 13px; margin-top: 10px; display: none; padding: 10px; border-radius: 6px; }
+    .status-msg.ok { display: block; background: #dcfce7; color: #16a34a; }
+    .status-msg.err { display: block; background: #fee2e2; color: #dc2626; }
+    /* 弹窗通用 */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-content { background: #fff; border-radius: 8px; padding: 24px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+    .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: #0f172a; }
+    .modal-hint { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+    .modal-inputs { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .modal-inputs input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; }
+    .modal-inputs input:focus { border-color: var(--primary); }
+    .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+    .modal-actions .btn { width: auto; padding: 8px 20px; font-size: 14px; }
+    .file-list-modal { background: #fff; border-radius: 8px; padding: 24px; width: 90%; max-width: 560px; max-height: 80vh; display: flex; flex-direction: column; }
+    .file-list-title { font-size: 16px; font-weight: 600; margin: 0 0 6px 0; color: #0f172a; }
+    .file-list-sub { font-size: 12px; color: #64748b; margin-bottom: 14px; }
+    .file-list-body { overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px 0; }
+    .file-list-item { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #f1f5f9; }
+    .file-list-item:last-child { border-bottom: none; }
+    .file-list-item .ext { font-size: 12px; color: #64748b; }
+    .file-list-item.err { color: #dc2626; background: #fef2f2; }
+    @media (max-width: 768px) {
+      body { padding: 10px; font-size: 16px; }
+      .container { gap: 12px; }
+      .card { padding: 15px; border-radius: 6px; }
+      .card-title { font-size: 15px; margin-bottom: 12px; padding-bottom: 6px; }
+      h1 { font-size: 18px !important; }
+      .form-row { gap: 12px; margin-bottom: 12px; flex-wrap: nowrap; flex-direction: column; }
+      .form-group,
+      .form-group.w-xs, .form-group.w-sm, .form-group.w-md, .form-group.w-lg,
+      .form-group.w-xl, .form-group.w-full, .form-group.w-code,
+      .form-group.w-pn {
+        flex: 1 1 100% !important; min-width: 100% !important; max-width: 100% !important; width: 100% !important;
+      }
+      .form-group input, .form-group select, .form-group textarea { padding: 10px 12px; font-size: 16px; }
+      .btn { padding: 14px 20px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>验收证填写</h1>
+  <div class="tip">以下所有带<span class="star">*</span>项必须填写；选择合同编号后会自动带出合同信息。</div>
+
+  <div class="card">
+    <div class="card-title">验收证信息</div>
+    <form id="acceptanceForm" onsubmit="return false;">
+      <!-- 第1行：编号（下拉选择，选择后自动带出信息） -->
+      <div class="form-row">
+        <div class="form-group w-code">
+          <label for="contractmasterNo" class="required">编号</label>
+          <select id="contractmasterNo" name="contractmasterNo" onchange="onContractNoChange()">
+            <option value="">-- 请选择合同编号 --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 第2行：合同号、合同签订日（由合同制作日带出，可手动修改） -->
+      <div class="form-row">
+        <div class="form-group w-md">
+          <label for="contractNo" class="required">合同号</label>
+          <input type="text" id="contractNo" name="contractNo" readonly />
+        </div>
+        <div class="form-group w-lg">
+          <label for="makeDate" class="required">合同签订日</label>
+          <input type="date" id="makeDate" name="makeDate" />
+        </div>
+      </div>
+
+      <!-- 第3行：租赁开始日 -->
+      <div class="form-row">
+        <div class="form-group w-sm">
+          <label for="leaseStartDate" class="required">租赁开始日</label>
+          <input type="date" id="leaseStartDate" name="leaseStartDate" readonly />
+        </div>
+      </div>
+
+      <!-- 第4行：产品名称、型号、附属品 -->
+      <div class="form-row">
+        <div class="form-group w-lg">
+          <label for="productName" class="required">产品名称</label>
+          <input type="text" id="productName" name="productName" readonly />
+        </div>
+        <div class="form-group w-lg">
+          <label for="model" class="required">型号</label>
+          <input type="text" id="model" name="model" readonly />
+        </div>
+        <div class="form-group w-lg">
+          <label for="accessories" class="required">附属品</label>
+          <input type="text" id="accessories" name="accessories" readonly />
+        </div>
+      </div>
+
+      <!-- 第5行：数量、产品编号（同步为空时可手工弹窗录入） -->
+      <div class="form-row">
+        <div class="form-group w-xs">
+          <label for="quantity" class="required">数量</label>
+          <input type="number" id="quantity" name="quantity" min="1" max="100" value="1" readonly oninput="onQuantityChange()" />
+        </div>
+        <div class="form-group w-pn" style="position:relative">
+          <label for="productNoDisplay" class="required">产品编号</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="productNoDisplay" name="productNo" readonly placeholder="选择合同编号后自动带出，若为空可点右侧按钮手工录入" style="flex:1" />
+            <button type="button" class="btn" id="btnInputProductNo" onclick="openProductNoModal()" style="padding:8px 14px;font-size:13px;white-space:nowrap">录入编号</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第6行：附件清单（多行文本，默认"无"） -->
+      <div class="form-row">
+        <div class="form-group w-pn">
+          <label for="accessoriesList" class="required">附件清单</label>
+          <textarea id="accessoriesList" name="accessoriesList" rows="3">无</textarea>
+        </div>
+      </div>
+
+      <!-- 第7行：验收日、验收交付地（预填合同的交付地） -->
+      <div class="form-row">
+        <div class="form-group w-sm">
+          <label for="acceptanceDate" class="required">验收日</label>
+          <input type="date" id="acceptanceDate" name="acceptanceDate" />
+        </div>
+        <div class="form-group w-xl">
+          <label for="acceptdeliveryAddress" class="required">验收交付地</label>
+          <input type="text" id="acceptdeliveryAddress" name="acceptdeliveryAddress" placeholder="验收交付地（预填合同交付地，可修改）" />
+        </div>
+      </div>
+    </form>
+
+    <div id="statusMsg" class="status-msg"></div>
+
+    <div class="actions-bottom" style="margin-top:16px;">
+      <button type="button" class="btn btn-preview" onclick="previewFiles()">📋 预览清单</button>
+      <button type="button" class="btn btn-primary" onclick="downloadFiles()">📥 下载所有文件</button>
+    </div>
+  </div>
+</div>
+
+<!-- 产品编号弹窗 -->
+<div id="productNoModal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <div class="modal-title">输入产品编号</div>
+    <div class="modal-hint">请在下方分行输入每个产品的编号，数量与上方填写的数量一致。</div>
+    <div class="modal-inputs" id="modalInputsContainer"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeProductNoModal()">取消</button>
+      <button type="button" class="btn btn-primary" onclick="submitProductNos()">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 预览清单弹窗 -->
+<div id="fileListModal" class="modal-overlay" style="display: none;">
+  <div class="file-list-modal">
+    <div class="file-list-title">待下载文件清单</div>
+    <div class="file-list-sub">以下文件名将按顺序打包进压缩包，下载后将自动回填合同验收日/签订日/产品编号，并把验收交付地写入合同扩展数据（data）表</div>
+    <div class="file-list-body" id="fileListBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeFileListModal()">关闭</button>
+      <button type="button" class="btn btn-primary" onclick="closeFileListModal(); downloadFiles()">立即下载</button>
+    </div>
+  </div>
+</div>
+
+<!-- JS 依赖：路径自适应（根目录 /js 优先，次选 ../js、js/） -->
+<script>
+(function(){
+  function SITE_ROOT() {
+    // 页面在 acceptance-make/index.html 时，根为 ../；若在根目录则为 ./
+    var path = window.location.pathname;
+    // 任意子目录下（含/不含 trailing slash），若目录层数>=2 则回到根；其余情况根为空
+    var segs = path.replace(/\/[^\/]*$/, '').split('/').filter(Boolean);
+    return segs.length ? '../'.repeat(segs.length) : './';
+  }
+  window._SITE_ROOT = SITE_ROOT();
+  function loadScript(paths, done) {
+    (function tryNext(i){
+      if (i >= paths.length) { if (done) done(false); return; }
+      var s = document.createElement('script');
+      s.src = paths[i];
+      s.onload = function(){ if (done) done(true); };
+      s.onerror = function(){ tryNext(i+1); };
+      document.head.appendChild(s);
+    })(0);
+  }
+  var root = window._SITE_ROOT;
+  var LIBS = [
+    { name: 'PizZip',       paths: [root+'js/pizzip.min.js',       'js/pizzip.min.js',       '../js/pizzip.min.js'] },
+    { name: 'docxtemplater',paths: [root+'js/docxtemplater.js',    'js/docxtemplater.js',    '../js/docxtemplater.js'] },
+    { name: 'saveAs',       paths: [root+'js/FileSaver.min.js',    'js/FileSaver.min.js',    '../js/FileSaver.min.js'] },
+    { name: 'JSZip',        paths: [root+'js/jszip.min.js',        'js/jszip.min.js',        '../js/jszip.min.js'] }
+  ];
+  (function loadAll(idx){
+    if (idx >= LIBS.length) return;
+    var lib = LIBS[idx];
+    loadScript(lib.paths, function(ok){
+      // 失败也继续，后面下载时会提示
+      loadAll(idx+1);
+    });
+  })(0);
+  // 模板/API 根（按站点根）
+  window._TPL_ROOT = root; // 指回站点根（templates/ 在根目录）
+})();
+</script>
+
+<script>
+  // ========== 初始化 ==========
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('acceptanceDate').value = today;
+
+  let productNoList = []; // 产品编号数组
+  let currentContract = null; // 当前选中的 contract 记录（完整对象，含序号/pk）
+
+  // 字段元信息（用于 CSV 输出与校验）
+  const FIELDS = [
+    { id: 'contractmasterNo', label: '编号',        name: 'contractmasterNo' },
+    { id: 'contractNo',       label: '合同号',      name: 'contractNo' },
+    { id: 'makeDate',         label: '合同签订日',  name: 'makeDate' },
+    { id: 'leaseStartDate',   label: '租赁开始日',  name: 'leaseStartDate' },
+    { id: 'productName',      label: '产品名称',    name: 'productName' },
+    { id: 'model',            label: '型号',        name: 'model' },
+    { id: 'accessories',      label: '附属品',      name: 'accessories' },
+    { id: 'quantity',         label: '数量',        name: 'quantity' },
+    { id: 'productNoDisplay', label: '产品编号',    name: 'productNo' },
+    { id: 'accessoriesList',  label: '附件清单',    name: 'accessoriesList' },
+    { id: 'acceptanceDate',   label: '验收日',      name: 'acceptanceDate' },
+    { id: 'acceptdeliveryAddress', label: '验收交付地', name: 'acceptdeliveryAddress' },
+  ];
+
+  // ========== 工具函数 ==========
+  function showStatus(msg, ok) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = msg;
+    el.className = 'status-msg ' + (ok ? 'ok' : 'err');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (ok) setTimeout(() => el.classList.remove('ok'), 4000);
+  }
+
+  function fmtDateSlash(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d)) return dateStr;
+    return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  function fmtDateCN(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d)) return dateStr;
+    return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  }
+
+  function normalizeDateInput(s) {
+    if (!s) return '';
+    s = String(s).trim();
+    let m = s.match(/^(\d{4})[-\/年\.](\d{1,2})[-\/月\.](\d{1,2})/);
+    if (m) {
+      return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+    }
+    return s;
+  }
+
+  // 站点根（供加载模板）
+  function SITE_ROOT(){ return window._SITE_ROOT || './'; }
+
+  // ========== API 请求封装 ==========
+  async function apiGet(path) {
+    const r = await fetch(path, { headers: { 'Accept': 'application/json' } });
+    return await r.json().catch(() => ({ success: false, message: '返回非JSON' }));
+  }
+  async function apiPost(path, body) {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return await r.json().catch(() => ({ success: false, message: '返回非JSON' }));
+  }
+
+  // ========== 页面加载：拉取可选合同编号（新机租赁+未填写验收日） ==========
+  async function loadPendingContracts() {
+    showStatus('⏳ 正在加载待验收合同列表…', true);
+    // 通过 list 接口取 contract 表全部记录，前端过滤
+    const res = await apiGet('/api/list?table=contract');
+    const sel = document.getElementById('contractmasterNo');
+    if (!res.success) {
+      showStatus('❌ 加载合同列表失败：' + (res.message || '未知错误'), false);
+      return;
+    }
+    const rows = (res.rows || []).filter(r => {
+      const ct = String(r['合同类型'] || '');
+      const acc = String(r['验收日'] || '').trim();
+      return ct === '新机租赁' && acc === '';
+    }).sort((a,b) => String(a['编号']||'').localeCompare(String(b['编号']||'')));
+
+    sel.innerHTML = '<option value="">-- 请选择合同编号 --</option>';
+    rows.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r['编号'];
+      opt.textContent = `${r['编号']}  ${r['承租人']||''}  ${r['产品名称']||''}`;
+      opt._row = r;
+      sel.appendChild(opt);
+    });
+    if (rows.length === 0) {
+      showStatus('ℹ️ 当前没有待验收的新机租赁合同（合同类型=新机租赁且验收日为空）', true);
+    } else {
+      showStatus(`✅ 已加载 ${rows.length} 份待验收合同，请选择编号`, true);
+    }
+  }
+
+  // ========== 编号选中后自动带出 ==========
+  async function onContractNoChange() {
+    const sel = document.getElementById('contractmasterNo');
+    const no = sel.value;
+    if (!no) {
+      clearForm();
+      currentContract = null;
+      return;
+    }
+    const opt = sel.options[sel.selectedIndex];
+    let c = opt._row || null;
+    // 兜底：用 search 接口按编号查
+    if (!c) {
+      const r = await apiGet(`/api/search?table=contract&field=编号&value=${encodeURIComponent(no)}`);
+      if (r.success && r.rows && r.rows.length) c = r.rows[0];
+    }
+    if (!c) { showStatus('❌ 未找到该编号的合同', false); return; }
+    currentContract = c;
+    fillFormFromContract(c);
+    showStatus(`✅ 已带出编号【${no}】的合同信息，请核对验收日与交付地`, true);
+  }
+
+  function clearForm() {
+    ['contractNo','makeDate','leaseStartDate','productName','model','accessories',
+     'productNoDisplay','acceptdeliveryAddress'].forEach(id => {
+       document.getElementById(id).value = '';
+    });
+    document.getElementById('quantity').value = 1;
+    productNoList = [];
+  }
+
+  async function fillFormFromContract(c) {
+    // 基础字段
+    document.getElementById('contractNo').value     = c['合同号'] || c['编号'] || '';
+    document.getElementById('makeDate').value      = normalizeDateInput(c['合同制作日'] || '');
+    document.getElementById('leaseStartDate').value= normalizeDateInput(c['租赁开始日'] || '');
+    document.getElementById('productName').value   = c['产品名称'] || '';
+    document.getElementById('model').value         = c['型号'] || '';
+    document.getElementById('accessories').value   = c['附属品'] || '无';
+
+    // 数量
+    const qty = parseInt(c['数量']) || 1;
+    document.getElementById('quantity').value = qty;
+
+    // 验收交付地：预填合同的"交付地"
+    document.getElementById('acceptdeliveryAddress').value = c['交付地'] || '';
+
+    // 产品编号处理：
+    // 1) 若contract产品编号含"组合-"，去product表取对应组合的产品编号；
+    // 2) 空白则留空；否则直接填入。
+    let productNoVal = String(c['产品编号'] || '').trim();
+    if (productNoVal && productNoVal.indexOf('组合-') !== -1) {
+      // 去 product 表找
+      const r = await apiGet('/api/list?table=product');
+      if (r.success && r.rows) {
+        const key = productNoVal.replace(/^组合-/, '');
+        const matched = (r.rows || []).filter(p => {
+          const g = String(p['编号'] || '').trim();
+          const full = String(p['批量组编号'] || '').trim();
+          return g === key || full === productNoVal || g === productNoVal;
+        });
+        if (matched.length) {
+          const nos = []; const seen = new Set();
+          matched.forEach(p => {
+            String(p['产品编号']||'').split(/[、,，\s]+/).filter(Boolean).forEach(code=>{
+              if (!seen.has(code)){ seen.add(code); nos.push(code); }
+            });
+          });
+          productNoList = nos;
+          document.getElementById('productNoDisplay').value = nos.join('、');
+        } else {
+          // 未找到组合记录，原样显示
+          productNoList = [productNoVal];
+          document.getElementById('productNoDisplay').value = productNoVal;
+        }
+      } else {
+        productNoList = [productNoVal];
+        document.getElementById('productNoDisplay').value = productNoVal;
+      }
+    } else if (productNoVal) {
+      productNoList = qty > 1 ? productNoVal.split(/[、,，\s]+/).filter(Boolean) : [productNoVal];
+      document.getElementById('productNoDisplay').value = productNoList.join('、');
+    } else {
+      productNoList = [];
+      document.getElementById('productNoDisplay').value = '';
+    }
+  }
+
+  // ========== 产品编号弹窗（同步为空时可手工录入，弹窗按数量给单元格） ==========
+  function onQuantityChange() {
+    // 验收页中数量由合同带出、只读，此处仅作占位
+  }
+
+  function openProductNoModal() {
+    const qty = parseInt(document.getElementById('quantity').value) || 1;
+    const container = document.getElementById('modalInputsContainer');
+    container.innerHTML = '';
+    // 按数量生成输入框
+    for (let i = 0; i < qty; i++) {
+      const wrap = document.createElement('div');
+      const label = document.createElement('div');
+      label.style.cssText = 'font-size:13px;color:#475569;margin-bottom:4px;font-weight:500';
+      label.textContent = `第 ${i+1} 台产品编号`;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = `请输入第 ${i+1} 台的产品编号`;
+      // 弹窗输入框自动带入已有值
+      if (productNoList[i]) inp.value = productNoList[i];
+      wrap.appendChild(label);
+      wrap.appendChild(inp);
+      container.appendChild(wrap);
+    }
+    document.getElementById('productNoModal').style.display = 'flex';
+    // 聚焦第一个输入框
+    const firstInp = container.querySelector('input');
+    if (firstInp) setTimeout(() => firstInp.focus(), 50);
+  }
+
+  function closeProductNoModal() { document.getElementById('productNoModal').style.display = 'none'; }
+
+  function submitProductNos() {
+    const inputs = document.getElementById('modalInputsContainer').querySelectorAll('input');
+    const vals = [];
+    for (let i = 0; i < inputs.length; i++) {
+      const v = inputs[i].value.trim();
+      if (!v) {
+        showStatus(`❌ 请填写第 ${i+1} 台产品编号`, false);
+        inputs[i].focus();
+        return;
+      }
+      vals.push(v);
+    }
+    productNoList = vals;
+    document.getElementById('productNoDisplay').value = vals.join('、');
+    closeProductNoModal();
+  }
+  document.getElementById('productNoModal').addEventListener('click', function(e) {
+    if (e.target === this) closeProductNoModal();
+  });
+
+  // ========== 校验 ==========
+  function validateForm() {
+    if (!currentContract) {
+      showStatus('❌ 请先选择合同编号', false);
+      document.getElementById('contractmasterNo').focus();
+      return false;
+    }
+    for (const f of FIELDS) {
+      const el = document.getElementById(f.id);
+      if (!el) continue;
+      const v = (el.value || '').trim();
+      if (!v) {
+        showStatus(`❌ 请填写必填项：${f.label}`, false);
+        el.focus();
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // ========== 收集表单数据（通配符替换用） ==========
+  function collectData() {
+    const data = {};
+    for (const f of FIELDS) {
+      const el = document.getElementById(f.id);
+      data[f.name] = el ? (el.value || '').trim() : '';
+    }
+    ['makeDate','leaseStartDate','acceptanceDate'].forEach(k => {
+      if (data[k]) data[k] = fmtDateCN(data[k]);
+    });
+    data['productNo'] = document.getElementById('productNoDisplay').value.trim();
+    return data;
+  }
+
+  function noPrefix() {
+    const no = document.getElementById('contractmasterNo').value.trim() || '未命名';
+    return no + '-';
+  }
+  function stripModuleCode(name) {
+    return name.replace(/^[A-Za-z]\d{1,3}[-_\s]*/, '');
+  }
+
+  // ========== 模板配置（从 D1 的 filename 表读取验收证模板；换文件名只需改表）==========
+  let FILENAME_ROWS = null;
+  let FILENAME_LOADING = null;
+  async function ensureFilenameLoaded(force) {
+    if (FILENAME_ROWS && !force) return FILENAME_ROWS;
+    if (FILENAME_LOADING && !force) return FILENAME_LOADING;
+    FILENAME_LOADING = (async () => {
+      try {
+        const res = await fetch('/api/list?table=filename');
+        const d = await res.json();
+        FILENAME_ROWS = (d && d.success && Array.isArray(d.rows)) ? d.rows : [];
+      } catch (e) { FILENAME_ROWS = []; }
+      return FILENAME_ROWS;
+    })();
+    return FILENAME_LOADING;
+  }
+  // 取验收证模板（模块=验收证且启用）；表未加载/缺行时用默认名兜底
+  function findVerifyTpl() {
+    const rows = FILENAME_ROWS || [];
+    const hit = rows.find(r => String(r['模块'] || '').trim() === '验收证' && String(r['启用'] == null ? '' : r['启用']).trim() !== '0');
+    if (hit && String(hit['模板文件名'] || '').trim()) {
+      return { dir: String(hit['目录'] || '').trim() || 'S', file: String(hit['模板文件名'] || '').trim() };
+    }
+    return { dir: 'S', file: 'S03-验收证.docx' };
+  }
+
+  function buildFileList() {
+    const no = document.getElementById('contractmasterNo').value.trim() || '未命名';
+    const list = [];
+    const tpl = findVerifyTpl();
+    const base = stripModuleCode(tpl.file).replace(/\.docx$/i, '');
+    list.push({ name: `${noPrefix()}${base}.docx`, type: 'docx', tpl });
+    list.push({ zipName: `验收文件_${no}.zip` });
+    return list;
+  }
+
+
+  async function renderDocx(tplPath, data) {
+    const resp = await fetch(tplPath);
+    if (!resp.ok) throw new Error(`加载模板失败（${resp.status}）：${tplPath}`);
+    const buf = await resp.arrayBuffer();
+    const zip = new PizZip(buf);
+    const Docxtemplater = window.docxtemplater;
+    const doc = new Docxtemplater(zip, { delimiters: { start: '{', end: '}' }, paragraphLoop: true, linebreaks: true });
+    doc.render(data);
+    return doc.getZip().generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+
+
+  // 写入 / 更新 data 表（按编号）：先读现有行合并，避免覆盖其它页面写入的字段
+  async function writeDataRow(no, fields) {
+    if (!no) return { success: false, message: '无编号' };
+    let existing = null, key = null;
+    try {
+      const exist = await apiGet('/api/search?table=data&field=' + encodeURIComponent('编号') + '&value=' + encodeURIComponent(no));
+      const hit = (exist && exist.success && exist.rows) ? exist.rows.find(x => String(x['编号'] || '').trim() === no) : null;
+      if (hit) {
+        existing = hit;
+        key = (hit['__key'] !== undefined && hit['__key'] !== null) ? hit['__key'] : hit['编号'];
+      }
+    } catch (e) { /* data 表不存在或无记录 */ }
+    const merged = Object.assign({}, existing || {}, { '编号': no }, fields);
+    const body = { table: 'data', data: merged };
+    if (key !== null && key !== undefined && key !== '') body.key = key;
+    return await apiPost('/api/save', body);
+  }
+
+  // ========== 下载完成后回填 d1 ==========
+  // 规则：
+  //   1) 合同签订日（makeDate）、验收日（acceptanceDate）回填到 contract
+  //   2) 若 contract 中产品编号为空：
+  //        - 数量=1：直接填入 productNoDisplay
+  //        - 数量>1：contract 中填 "组合-"+编号；product 表新增一条组合记录
+  async function backfillD1() {
+    if (!currentContract) return { ok: false, msg: '未选中合同' };
+    const no = document.getElementById('contractmasterNo').value.trim();
+    const makeDateRaw = document.getElementById('makeDate').value;      // yyyy-mm-dd
+    const accDateRaw  = document.getElementById('acceptanceDate').value;
+    const qty         = parseInt(document.getElementById('quantity').value) || 1;
+    const productNoVal= document.getElementById('productNoDisplay').value.trim();
+
+    // 合同签订日/验收日：统一 yyyy/m/d（与后端/种子数据一致）
+    function toSlash(s) {
+      if (!s) return '';
+      const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[1]}/${parseInt(m[2],10)}/${parseInt(m[3],10)}`;
+      return s;
+    }
+    const signDate = toSlash(makeDateRaw);
+    const accDate  = toSlash(accDateRaw);
+
+    // 产品编号处理
+    let finalProductNo = (currentContract['产品编号'] || '').trim();
+    let needInsertProduct = false;
+    let productRow = null;
+    if (!finalProductNo && productNoVal) {
+      if (qty <= 1) {
+        finalProductNo = productNoVal;
+      } else {
+        finalProductNo = '组合-' + no;
+        needInsertProduct = true;
+        productRow = {
+          '批量组编号': '组合-' + no,
+          '产品编号': productNoVal,
+          '编号': no
+        };
+      }
+    }
+
+    // 更新 contract（以序号为主键 key）
+    const pk = currentContract['序号'];
+    const updateData = {};
+    if (signDate) updateData['合同制作日'] = signDate;  // "合同签订日"对应字段"合同制作日"
+    if (accDate)  updateData['验收日']     = accDate;
+    if (finalProductNo) updateData['产品编号'] = finalProductNo;
+
+    // 注意：售后回租不填验收日（后端会自动清空）；此处只处理新机租赁
+    const updRes = await apiPost('/api/save', {
+      table: 'contract',
+      key: pk,
+      data: Object.assign({}, currentContract, updateData)
+    });
+
+    // 如有需要，新增 product 组合记录
+    let prodMsg = '';
+    if (needInsertProduct && productRow) {
+      // 先查是否已存在（防重复）
+      const exist = await apiGet(`/api/search?table=product&field=编号&value=${encodeURIComponent(no)}`);
+      const already = exist.success && exist.rows && exist.rows.some(r => String(r['编号']||'').trim() === no);
+      if (!already) {
+        const insRes = await apiPost('/api/save', { table: 'product', data: productRow });
+        prodMsg = insRes.success ? '；已在product表新增组合编号' : ('；product新增失败：' + (insRes.message||''));
+      } else {
+        prodMsg = '；product中已存在该组合编号，跳过新增';
+      }
+    }
+
+    // 验收交付地写入 data 表（合同扩展数据），以便修改合同时可调取
+    let dataMsg = '';
+    let dataOk = true;
+    try {
+      const accDelivery = (document.getElementById('acceptdeliveryAddress').value || '').trim();
+      const dr = await writeDataRow(no, { '验收交付地': accDelivery || null });
+      if (dr && dr.success) dataMsg = '；已写入合同扩展数据（验收交付地）';
+      else { dataOk = false; dataMsg = '；合同扩展数据写入失败：' + ((dr && dr.message) || '未知错误') + '（若提示表不存在，请在超级管理页重新执行「一键初始化数据库」）'; }
+    } catch (e) { dataOk = false; dataMsg = '；合同扩展数据写入异常：' + e.message; }
+
+    return { ok: (updRes.success && dataOk), msg: (updRes.message||'') + prodMsg + dataMsg };
+  }
+
+  // ========== 下载主流程 ==========
+  // ========== 下载完成后的收尾：提示是否继续录入 ==========
+  // 「确定」= 刷新本页、清空当前验收录入数据，继续录入下一份；
+  // 「取消」= 返回主界面。
+  function askContinueEntry() {
+    setTimeout(function () {
+      var go = window.confirm('是否继续录入？\n\n点击「确定」：清空当前页面数据，继续录入下一份验收证；\n点击「取消」：返回主界面。');
+      if (go) {
+        window.location.reload();
+      } else {
+        window.location.href = (window._SITE_ROOT || './') + 'index.html';
+      }
+    }, 300);
+  }
+
+  async function downloadFiles() {
+    await ensureFilenameLoaded();
+    // 等待依赖就绪
+    for (let i = 0; i < 50 && (typeof window.JSZip === 'undefined' || typeof window.docxtemplater === 'undefined' || typeof window.PizZip === 'undefined'); i++) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (typeof window.JSZip === 'undefined' || typeof window.docxtemplater === 'undefined' || typeof window.PizZip === 'undefined') {
+      showStatus('❌ 生成库未加载成功，请检查站点根目录下 js/ 目录是否齐全', false);
+      return;
+    }
+    if (!validateForm()) return;
+
+    const data = collectData();
+    const list = buildFileList();
+    const zip = new JSZip();
+
+    showStatus('⏳ 正在生成文件，请稍候…', true);
+    const tplRoot = SITE_ROOT();
+    const vt = findVerifyTpl();
+
+    try {
+      const tpl = tplRoot + 'templates/' + vt.dir + '/' + vt.file;
+      const docxBlob = await renderDocx(tpl, data);
+      zip.file(list[0].name, docxBlob);
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      saveAs(zipBlob, (list.find(i => i.zipName) || {}).zipName);
+
+      // 生成成功后回填 d1
+      showStatus('✅ 文件下载成功，正在回填验收信息到数据库…', true);
+      const r = await backfillD1();
+      if (r.ok) {
+        showStatus('✅ 文件下载成功，已回填合同签订日、验收日' + (r.msg.indexOf('product')>-1?'、产品编号':''), true);
+        // 回填完成后提示是否继续录入（确定=刷新本页清空数据继续录入；取消=返回主界面）
+        askContinueEntry();
+      } else {
+        showStatus('⚠️ 文件下载成功，但回填数据库失败：' + r.msg, false);
+      }
+    } catch (err) {
+      console.error(err);
+      let msg = err.message || String(err);
+      if (msg.indexOf('404') >= 0) msg = '❌ 模板文件未找到，请确认 templates/' + vt.dir + '/ 目录下存在 ' + vt.file + '：' + msg;
+      showStatus('❌ 生成失败：' + msg, false);
+    }
+  }
+
+  async function previewFiles() {
+    await ensureFilenameLoaded();
+    if (!validateForm()) return;
+    const list = buildFileList();
+    const body = document.getElementById('fileListBody');
+    body.innerHTML = '';
+    list.forEach(item => {
+      if (item.zipName) return;
+      const div = document.createElement('div');
+      div.className = 'file-list-item';
+      const ext = item.name.split('.').pop().toUpperCase();
+      div.innerHTML = `<span>📄</span><span>${item.name}</span><span class="ext">（.${ext}）</span>`;
+      body.appendChild(div);
+    });
+    const zipDiv = document.createElement('div');
+    zipDiv.className = 'file-list-item';
+    zipDiv.innerHTML = `<span>📦</span><span>${list.find(i=>i.zipName).zipName}</span><span class="ext">（压缩包）</span>`;
+    body.appendChild(zipDiv);
+    document.getElementById('fileListModal').style.display = 'flex';
+  }
+  function closeFileListModal() { document.getElementById('fileListModal').style.display = 'none'; }
+  document.getElementById('fileListModal').addEventListener('click', function(e) {
+    if (e.target === this) closeFileListModal();
+  });
+
+  // 页面加载即拉取待验收合同，并预热模板配置表
+  ensureFilenameLoaded();
+  loadPendingContracts();
+</script>
+</body>
+</html>

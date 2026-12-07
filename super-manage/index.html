@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>租赁业务数据管理系统</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",Arial,sans-serif;background:#f4f6fb;color:#1f2937;font-size:14px;line-height:1.6}
+  .wrap{max-width:1560px;margin:0 auto;padding:18px 16px 60px}
+  header{background:#fff;border-radius:14px;padding:16px 22px;box-shadow:0 1px 3px rgba(16,24,40,.06);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+  h1{font-size:18px;font-weight:600}
+  .sub{font-size:12px;color:#6b7280}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.ok{background:#ecfdf5;color:#047857}.pill.bad{background:#fef2f2;color:#b91c1c}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .panel{background:#fff;border-radius:14px;padding:18px 22px;margin-top:14px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .panel.warn{border-left:4px solid #ef4444}
+  .panel h2{font-size:15px;margin-bottom:8px;color:#b91c1c}
+  .panel p{color:#374151;margin-bottom:10px}
+  pre.sql{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;font-size:12.5px;overflow:auto;white-space:pre;max-height:320px;margin-bottom:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tab{border:1px solid #e5e7eb;background:#fff;border-radius:11px;padding:9px 14px;cursor:pointer;font-size:13.5px;display:flex;align-items:center;gap:8px;color:#374151;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .tab .ic{width:24px;height:24px;border-radius:7px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700}
+  .tab.active{background:#2563eb;border-color:#2563eb;color:#fff}
+  .tab.active .ic{background:rgba(255,255,255,.22);color:#fff}
+  .tab .cnt{font-size:11.5px;background:#f1f5f9;color:#64748b;border-radius:999px;padding:1px 8px}
+  .tab.active .cnt{background:rgba(255,255,255,.22);color:#fff}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+  .card{background:#fff;border-radius:11px;padding:10px 14px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .card .k{font-size:11.5px;color:#6b7280}.card .v{font-size:19px;font-weight:700;color:#1d4ed8;word-break:break-all}
+  .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:8px 11px;border:1px solid #d1d5db;border-radius:9px;font-size:14px;font-family:inherit;background:#fff;color:#111827}
+  input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:#3b82f6}
+  input:disabled,select:disabled,textarea:disabled{background:#f3f4f6;color:#9ca3af}
+  .search{flex:1 1 260px}
+  button{padding:8px 15px;border-radius:9px;border:1px solid #d1d5db;background:#fff;font-size:13.5px;font-family:inherit;cursor:pointer;white-space:nowrap;color:#374151}
+  button:hover{background:#f9fafb}
+  button.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+  button.primary:hover{background:#1d4ed8}
+  button.danger{background:#fff;border-color:#fecaca;color:#dc2626}
+  button.danger:hover{background:#fef2f2}
+  button.green{background:#059669;border-color:#059669;color:#fff;font-weight:600}
+  button.green:hover{background:#047857}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .filterbar{background:#fff;border-radius:14px;padding:14px 18px;margin-top:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .filterbar .ffield{display:flex;flex-direction:column;gap:5px;min-width:150px}
+  .filterbar .ffield label{font-size:12.5px;color:#475569;font-weight:600}
+  .filterbar .ffield .range{display:flex;align-items:center;gap:6px}
+  .filterbar .ffield .range span{color:#9ca3af;font-size:12.5px}
+  .filterbar .ffield input,.filterbar .ffield select{padding:7px 10px;font-size:13.5px}
+  .filterbar .fbtns{display:flex;gap:8px;margin-left:auto}
+  .tablebox{background:#fff;border-radius:14px;margin-top:14px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .scroll{overflow:auto;max-height:66vh}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+  th,td{padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #f1f5f9}
+  th{background:#f8fafc;color:#475569;font-weight:600;font-size:12.5px;cursor:pointer;user-select:none;position:sticky;top:0;z-index:3}
+  tbody tr:hover td{background:#f8fafc}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .ctl{position:sticky;z-index:2;background:#fff}
+  thead .ctl{z-index:4;background:#f8fafc}
+  .ctl.left0{left:0}.ctl.left40{left:40px}
+  .ctl.right{right:0;box-shadow:-6px 0 8px -6px rgba(15,23,42,.12)}
+  .empty{padding:44px 16px;text-align:center;color:#9ca3af}
+  .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;flex-wrap:wrap;border-top:1px solid #f1f5f9;background:#fff}
+  .pager .info{color:#6b7280;font-size:13px}
+  .pager .btns{display:flex;gap:8px;align-items:center}
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .mask.show{display:flex}
+  .dialog{background:#fff;border-radius:16px;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column}
+  .dialog .head{padding:16px 22px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center}
+  .dialog .head h3{font-size:16px}
+  .dialog .body{padding:18px 22px;overflow-y:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+  .field label{display:block;font-size:13px;color:#374151;margin-bottom:5px;font-weight:500}
+  .field .req{color:#dc2626}
+  .field .hint{font-size:11.5px;color:#9ca3af;margin-top:4px;line-height:1.45}
+  .field.wide{grid-column:1/-1}
+  .dialog .foot{padding:13px 22px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .togglebox{grid-column:1/-1;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:11px 13px;font-size:13px;color:#92400e;display:flex;gap:9px;align-items:flex-start}
+  .togglebox input{width:auto;margin-top:3px}
+  .note{grid-column:1/-1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#1e40af}
+  .close{border:none;background:none;font-size:22px;line-height:1;color:#9ca3af;cursor:pointer;padding:0 4px}
+  .toasts{position:fixed;top:16px;right:16px;z-index:90;display:flex;flex-direction:column;gap:9px;max-width:400px}
+  .toast{padding:11px 15px;border-radius:10px;color:#fff;font-size:13.5px;box-shadow:0 8px 24px rgba(15,23,42,.18);word-break:break-word}
+  .toast.ok{background:#059669}.toast.err{background:#dc2626}.toast.info{background:#2563eb}
+  .loading{padding:40px;text-align:center;color:#6b7280}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+  .tag.gray{background:#f1f5f9;color:#475569}
+  .tag.blue{background:#dbeafe;color:#1d4ed8}
+  .tag.green{background:#dcfce7;color:#15803d}
+  .tag.amber{background:#fef3c7;color:#92400e}
+  .tag.blue2{background:#dbeafe;color:#1d4ed8}
+  .bulkbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:11px;padding:6px 10px}
+  .bulkbox .bulklabel{font-size:12.5px;font-weight:600;color:#475569}
+  .bulkbox select,.bulkbox input{width:auto;padding:6px 9px;font-size:13px}
+  .bulkbox .bulksep{width:1px;height:22px;background:#e5e7eb;margin:0 4px}
+  .link{color:#2563eb;font-weight:600;text-decoration:none;cursor:pointer}
+  .link:hover{text-decoration:underline}
+  .dsec{margin-bottom:16px}
+  .dsec h4{font-size:14px;color:#1d4ed8;border-left:3px solid #2563eb;padding-left:8px;margin-bottom:10px}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 16px}
+  .ditem{display:flex;gap:8px;font-size:13px;border-bottom:1px dashed #f1f5f9;padding:4px 0}
+  .ditem .dk{color:#6b7280;min-width:104px;flex:0 0 auto}
+  .ditem .dv{color:#111827;font-weight:500;word-break:break-all}
+  .detailtable th,.detailtable td{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">租</div>
+      <div>
+        <h1>租赁业务数据管理系统</h1>
+        <div class="sub" id="sub">正在连接数据库…</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button id="btnInitTop" style="display:none">初始化 / 修复数据库</button>
+      <div id="statusPill" class="pill bad"><span class="dot"></span><span id="statusText">连接中</span></div>
+    </div>
+  </header>
+
+  <div id="errorBox" style="display:none"></div>
+  <div id="tabs" class="tabs" style="display:none"></div>
+  <div id="stats" class="stats" style="display:none"></div>
+
+  <div id="mainArea" style="display:none">
+    <div id="filterBar" class="filterbar" style="display:none"></div>
+    <div class="toolbar">
+      <div class="search"><input type="text" id="kw" placeholder="输入关键词搜索当前表…"></div>
+      <div id="bulkBox" class="bulkbox" style="display:none">
+        <span class="bulklabel">合同状态变更</span>
+        <select id="selStatus"><option value="未记帐">未记帐</option><option value="记帐完毕">记帐完毕</option><option value="删除">删除</option><option value="彻底删除">彻底删除</option></select>
+        <button class="green" id="btnStatusApply">确认变更</button>
+        <span class="bulksep"></span>
+        <span class="bulklabel">填写日期</span>
+        <select id="selDateField"><option value="验收日">验收日</option><option value="放款日">放款日</option><option value="结清日">结清日</option></select>
+        <input type="date" id="inpBatchDate" style="width:150px">
+        <button class="primary" id="btnDateApply">确认填写</button>
+      </div>
+      <button id="btnTpl">下载导入模板</button>
+      <button id="btnImport">导入 CSV</button>
+      <button id="btnExport">导出 CSV</button>
+      <button class="danger" id="btnClear" title="清空当前模块的全部数据，不可恢复">🗑 清空数据</button>
+      <button class="primary" id="btnAdd">+ 新增</button>
+      <input type="file" id="fileInput" accept=".csv,text/csv" style="display:none">
+    </div>
+
+    <div class="tablebox">
+      <div class="scroll"><table id="table"></table></div>
+      <div class="pager">
+        <div class="info" id="pageInfo"></div>
+        <div class="btns">
+          <label style="color:#6b7280;font-size:13px">每页
+            <select id="pageSize" style="width:auto;display:inline-block;padding:5px 8px;margin-left:4px">
+              <option>20</option><option>50</option><option>100</option><option>10</option>
+            </select>
+          </label>
+          <button id="prevPage">上一页</button>
+          <button id="nextPage">下一页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="dialog">
+    <div class="head">
+      <h3 id="dlgTitle">新增</h3>
+      <button class="close" id="dlgClose">&times;</button>
+    </div>
+    <div class="body"><div class="grid" id="formGrid"></div></div>
+    <div class="foot">
+      <div id="dlgFootLeft" style="font-size:12px;color:#9ca3af"></div>
+      <div style="display:flex;gap:10px">
+        <button id="dlgCancel">取消</button>
+        <button class="primary" id="dlgSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="detailMask">
+  <div class="dialog" style="max-width:980px">
+    <div class="head">
+      <h3 id="detailTitle">合同详情</h3>
+      <button class="close" id="detailClose">&times;</button>
+    </div>
+    <div class="body" id="detailBody"></div>
+    <div class="foot">
+      <div id="detailFootLeft" style="font-size:12px;color:#9ca3af"></div>
+      <div><button id="detailBtnClose">关闭</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const S = {
+  tables: {}, status: [], dbName: '', cur: null, rows: [], page: 1, size: 20,
+  kw: '', sortKey: null, sortAsc: true, editKey: null, refs: null, selected: new Set(), sublease: false,
+  filters: {}, filterApplied: false
+};
+
+function contractStat(rows, status) {
+  const filtered = rows.filter(x => String(x['合同状态'] || '') === status);
+  return {
+    count: filtered.length,
+    contractAmt: filtered.reduce((a, x) => a + (Number(x['合同金额']) || 0), 0),
+    deviceAmt: filtered.reduce((a, x) => a + (Number(x['设备金额']) || 0), 0)
+  };
+}
+function arStat(rows, status) {
+  // 按合同整体口径统计：一个合同下只要有任何一期明细被记帐/结清，就整体归为对应状态
+  // 优先级：结清 > 记帐完毕 > 未记帐（删除不计入）
+  const rank = { '未记帐': 1, '记帐完毕': 2, '结清': 3, '删除': 0 };
+  const contractStatus = {};
+  const contractAmount = {};
+  rows.forEach(x => {
+    const k = String(x['合同编号'] || '');
+    if (!k) return;
+    const s = String(x['合同状态'] || '');
+    if (!contractStatus[k] || (rank[s] || 0) > (rank[contractStatus[k]] || 0)) {
+      contractStatus[k] = s;
+    }
+    contractAmount[k] = (contractAmount[k] || 0) + (Number(x['合同应收金额']) || 0);
+  });
+  let count = 0, amount = 0;
+  Object.keys(contractStatus).forEach(k => {
+    if (contractStatus[k] === status) {
+      count++;
+      amount += contractAmount[k];
+    }
+  });
+  return { count, amount };
+}
+const STATS = {
+  customer: [{ label: '客户总数', f: r => r.length }, { label: '企业客户', f: r => r.filter(x => x['性质'] === '企业').length }, { label: '个人客户', f: r => r.filter(x => x['性质'] === '个人').length }],
+  guarantor: [{ label: '担保人总数', f: r => r.length }, { label: '企业担保', f: r => r.filter(x => x['担保人性质'] === '企业').length }, { label: '个人担保', f: r => r.filter(x => x['担保人性质'] === '个人').length }],
+  seller: [{ label: '卖方总数', f: r => r.length }],
+  manufacturer: [{ label: '记录总数', f: r => r.length }, { label: '制造商数', f: r => new Set(r.map(x => x['制造商']).filter(Boolean)).size }, { label: '型号数', f: r => new Set(r.map(x => x['型号']).filter(Boolean)).size }],
+  product: [{ label: '批量组数', f: r => r.length }, { label: '产品编号个数', f: r => r.reduce((a, x) => a + String(x['产品编号'] || '').split(/[、,，\s]+/).filter(Boolean).length, 0) }],
+  contract: [
+    { label: '合同总数', f: r => r.length },
+    { label: '设备金额合计', money: true, f: r => r.reduce((a, x) => a + (Number(x['设备金额']) || 0), 0) },
+    { label: '未记帐', f: r => contractStat(r, '未记帐').count },
+    { label: '未记帐设备金额', money: true, f: r => contractStat(r, '未记帐').deviceAmt },
+    { label: '记帐完毕', f: r => contractStat(r, '记帐完毕').count },
+    { label: '记帐完毕设备金额', money: true, f: r => contractStat(r, '记帐完毕').deviceAmt }
+  ],
+  'AR-Ledger': [
+    { label: '应收合同总数', f: r => new Set(r.map(x => String(x['合同编号'] || '')).filter(Boolean)).size },
+    { label: '应收金额合计', money: true, f: r => r.reduce((a, x) => a + (Number(x['合同应收金额']) || 0), 0) },
+    { label: '记帐完毕合同数', f: r => arStat(r, '记帐完毕').count },
+    { label: '记帐完毕应收金额', money: true, f: r => arStat(r, '记帐完毕').amount },
+    { label: '未记帐合同数', f: r => arStat(r, '未记帐').count },
+    { label: '未记帐应收金额', money: true, f: r => arStat(r, '未记帐').amount }
+  ]
+};
+
+/* 需要“先筛选、点查询再显示”的表，及各自的筛选维度 */
+function filterDefs(name) {
+  const t = S.tables[name];
+  if (!t || (name !== 'contract' && name !== 'AR-Ledger')) return null;
+  const st = t.fields.find(f => f.name === '合同状态');
+  const statusOpts = (st && st.options) || ['未记帐', '记帐完毕', '结清', '删除'];
+  const ct = t.fields.find(f => f.name === '合同类型');
+  const typeOpts = (ct && ct.options) || ['新机租赁', '售后回租'];
+  if (name === 'contract') {
+    return [
+      { type: 'dateRange', name: '租赁开始日', label: '租赁开始日' },
+      { type: 'select', name: '合同状态', label: '合同状态', options: statusOpts },
+      { type: 'select', name: '合同类型', label: '合同类型', options: typeOpts },
+      { type: 'progress', name: '进度状态', label: '进度（未放款/未验收/未结清）', options: ['未放款', '未验收', '未结清'] },
+      { type: 'text', name: '编号', label: '编号' },
+      { type: 'text', name: '承租人', label: '承租人' }
+    ];
+  }
+  return [
+    { type: 'dateRange', name: '租赁开始日', label: '租赁开始日' },
+    { type: 'select', name: '合同状态', label: '合同状态', options: statusOpts },
+    { type: 'select', name: '合同类型', label: '合同类型', options: typeOpts },
+    { type: 'dateRange', name: '应付日期', label: '应付日期' },
+    { type: 'text', name: '合同编号', label: '合同编号（合同号）' },
+    { type: 'text', name: '承租人', label: '承租人' }
+  ];
+}
+function passFilter(f, r) {
+  if (f.type === 'dateRange') {
+    const from = S.filters[f.name + '__from'] || '';
+    const to = S.filters[f.name + '__to'] || '';
+    const d = toDateInput(val(r, f.name));
+    if (from && (!d || d < from)) return false;
+    if (to && (!d || d > to)) return false;
+    return true;
+  }
+  if (f.type === 'progress') {
+    const pv = (S.filters['进度状态'] || '').trim();
+    if (!pv) return true;
+    if (pv === '未放款') return !val(r, '放款日');
+    if (pv === '未验收') {
+      // 售后回租默认已验收，只筛选新机租赁未填验收日的
+      if (val(r, '合同类型') === '售后回租') return false;
+      return !val(r, '验收日');
+    }
+    if (pv === '未结清') return !val(r, '结清日');
+    return true;
+  }
+  const v = (S.filters[f.name] || '').trim();
+  if (!v) return true;
+  if (f.type === 'select') return val(r, f.name) === v;
+  return val(r, f.name).toLowerCase().includes(v.toLowerCase());
+}
+function renderFilterBar() {
+  const bar = document.getElementById('filterBar');
+  const defs = filterDefs(S.cur);
+  if (!defs) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  let html = '';
+  defs.forEach(f => {
+    if (f.type === 'dateRange') {
+      html += '<div class="ffield"><label>' + esc(f.label) + '</label>' +
+        '<div class="range"><input type="date" data-f="' + esc(f.name + '__from') + '" value="' + esc(S.filters[f.name + '__from'] || '') + '">' +
+        '<span>至</span><input type="date" data-f="' + esc(f.name + '__to') + '" value="' + esc(S.filters[f.name + '__to'] || '') + '"></div></div>';
+    } else if (f.type === 'select' || f.type === 'progress') {
+      html += '<div class="ffield"><label>' + esc(f.label) + '</label><select data-f="' + esc(f.name) + '">' +
+        '<option value="">全部</option>' +
+        f.options.map(o => '<option' + (S.filters[f.name] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') +
+        '</select></div>';
+    } else {
+      html += '<div class="ffield"><label>' + esc(f.label) + '</label><input type="text" data-f="' + esc(f.name) + '" value="' + esc(S.filters[f.name] || '') + '" placeholder="输入' + esc(f.label) + '"></div>';
+    }
+  });
+  html += '<div class="fbtns"><button class="primary" id="btnQuery">查询</button><button id="btnResetFilter">重置</button></div>';
+  bar.innerHTML = html;
+  bar.style.display = 'flex';
+  document.getElementById('btnQuery').onclick = () => {
+    S.filters = {};
+    bar.querySelectorAll('[data-f]').forEach(el => { S.filters[el.getAttribute('data-f')] = el.value; });
+    S.filterApplied = true; S.page = 1;
+    syncDateFieldByProgress();
+    renderStats(); renderTable();
+  };
+  document.getElementById('btnResetFilter').onclick = () => {
+    S.filters = {}; S.filterApplied = false; S.page = 1;
+    renderFilterBar(); renderStats(); renderTable();
+    syncDateFieldByProgress();
+  };
+  // 进度筛选联动填写日期下拉：避免错填日期
+  syncDateFieldByProgress();
+  const progSel = bar.querySelector('select[data-f="进度状态"]');
+  if (progSel) {
+    progSel.addEventListener('change', () => { syncDateFieldByProgress(); });
+  }
+}
+
+// 根据进度筛选同步「填写日期」下拉选项
+// 未放款→只能填放款日；未验收→只能填验收日；未结清→只能填结清日；全部/无筛选/其他表→恢复三项
+function syncDateFieldByProgress() {
+  const sel = document.getElementById('selDateField');
+  if (!sel) return;
+  let progressVal = '';
+  if (S.cur === 'contract') {
+    // 从筛选栏读取当前进度选择（优先取DOM当前值，其次S.filters）
+    const progSel = document.querySelector('#filterBar select[data-f="进度状态"]');
+    progressVal = progSel ? progSel.value : (S.filters['进度状态'] || '');
+  }
+  const curVal = sel.value;
+  let opts = [];
+  if (progressVal === '未放款') opts = ['放款日'];
+  else if (progressVal === '未验收') opts = ['验收日'];
+  else if (progressVal === '未结清') opts = ['结清日'];
+  else opts = ['验收日', '放款日', '结清日'];
+  sel.innerHTML = opts.map(o => '<option value="' + esc(o) + '"' + (o === curVal ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+  if (opts.indexOf(curVal) === -1) sel.value = opts[0];
+}
+
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function val(row, name) { const v = row ? row[name] : null; return v === null || v === undefined ? '' : String(v); }
+function nstr(v) { return v === null || v === undefined ? '' : String(v); }
+function toast(msg, type) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const text = await res.text();
+  try { return JSON.parse(text); }
+  catch (e) { throw new Error('接口返回的不是有效数据（HTTP ' + res.status + '）。这通常说明后端 _worker.js 没有生效，请确认部署包根目录下有 _worker.js。'); }
+}
+function fmtMoney(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (isNaN(n)) return String(v);
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtPercent(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  if (isNaN(n)) return String(v);
+  return (n * 100).toFixed(2) + '%';
+}
+function toDateInput(v) {
+  const m = String(v || '').match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return '';
+  return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+}
+function fromDateInput(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return v || '';
+  return (+m[1]) + '/' + (+m[2]) + '/' + (+m[3]);
+}
+
+/* ---------------- 启动 ---------------- */
+async function boot() {
+  setStatus('连接中', 'bad');
+  let d;
+  try { d = await api('/api/bootstrap'); }
+  catch (e) { showError({ message: e.message }); return; }
+  if (!d.success) { setStatus('未就绪', 'bad'); showError(d); return; }
+
+  S.tables = d.tables; S.status = d.status; S.dbName = d.dbName;
+  const missing = d.status.filter(s => !s.exists).length;
+  document.getElementById('sub').textContent = '已连接 Cloudflare D1 数据库：' + d.dbName + '（' + Object.keys(d.tables).length + ' 张表）';
+  document.getElementById('btnInitTop').style.display = 'inline-block';
+
+  if (missing > 0) {
+    setStatus('待初始化', 'bad');
+    showInitPanel(missing);
+    return;
+  }
+  setStatus('已连接', 'ok');
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('tabs').style.display = 'flex';
+  document.getElementById('stats').style.display = 'grid';
+  document.getElementById('mainArea').style.display = 'block';
+  // 预加载 AR-Ledger 数据计算去重合同数，确保打开页面时应收数据标签就显示合同数而非明细条数
+  try {
+    const arRes = await api('/api/list?table=AR-Ledger');
+    if (arRes.success) {
+      const arSt = S.status.find(s => s.name === 'AR-Ledger');
+      if (arSt) {
+        arSt.count = new Set((arRes.rows || []).map(x => String(x['合同编号'] || '')).filter(Boolean)).size;
+      }
+    }
+  } catch(e) { /* 忽略，切表时会重新加载 */ }
+  renderTabs();
+  const first = S.cur || Object.keys(S.tables)[0];
+  await switchTable(first);
+}
+function setStatus(text, kind) {
+  document.getElementById('statusText').textContent = text;
+  document.getElementById('statusPill').className = 'pill ' + kind;
+}
+function showError(st) {
+  const box = document.getElementById('errorBox');
+  let html = '<div class="panel warn"><h2>还差一步就能用了</h2><p>' + esc(st.message || '未知错误') + '</p>';
+  if (st.createSql) {
+    html += '<p>也可以手动把下面这段 SQL 复制到 D1 控制台执行：</p><pre class="sql">' + esc(st.createSql) + '</pre>';
+  }
+  html += '<button id="btnRetry" class="primary">重新检测</button></div>';
+  box.innerHTML = html;
+  box.style.display = 'block';
+  document.getElementById('tabs').style.display = 'none';
+  document.getElementById('stats').style.display = 'none';
+  document.getElementById('mainArea').style.display = 'none';
+  document.getElementById('btnRetry').onclick = () => boot();
+}
+function showInitPanel(missing) {
+  const box = document.getElementById('errorBox');
+  box.innerHTML =
+    '<div class="panel"><h2 style="color:#1d4ed8">数据库待初始化</h2>' +
+    '<p>检测到还有 <b>' + missing + '</b> 张表尚未创建。点下面的按钮会自动：① 建好全部 ' + Object.keys(S.tables).length + ' 张表；② 导入你 Excel 里的示例数据（已存在的记录会自动跳过，不会重复）。</p>' +
+    '<button id="btnInit" class="primary">一键初始化数据库</button></div>';
+  box.style.display = 'block';
+  document.getElementById('btnInit').onclick = doInit;
+}
+async function doInit() {
+  const btn = document.getElementById('btnInit') || document.getElementById('btnInitTop');
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '初始化中…';
+  try {
+    const d = await api('/api/init', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (d.success) {
+      const seeded = Object.values(d.seeded || {}).reduce((a, b) => a + b, 0);
+      toast('数据库已就绪' + (seeded ? '，已导入示例数据 ' + seeded + ' 条' : ''), 'ok');
+      S.cur = null;
+      await boot();
+    } else toast(d.message || '初始化失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+/* ---------------- 标签 & 统计 ---------------- */
+function renderTabs() {
+  const box = document.getElementById('tabs');
+  box.innerHTML = Object.keys(S.tables).map(name => {
+    const st = S.status.find(s => s.name === name) || { count: 0 };
+    const t = S.tables[name];
+    return '<div class="tab' + (name === S.cur ? ' active' : '') + '" data-tab="' + esc(name) + '">' +
+      '<span class="ic">' + esc(t.icon || t.label.slice(0, 1)) + '</span>' + esc(t.label) +
+      '<span class="cnt">' + st.count + '</span></div>';
+  }).join('');
+  box.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => switchTable(el.getAttribute('data-tab')));
+}
+function renderStats() {
+  const defs = STATS[S.cur] || [{ label: '记录总数', f: r => r.length }];
+  // 统计口径：合同/应收页——未点查询/重置后显示全量统计；点查询后按筛选结果统计
+  // 表格口径：未点查询/重置后仍为空表（保持筛选模式提示），点查询后才显示筛选结果
+  let statRows = S.rows;
+  const defs0 = filterDefs(S.cur);
+  if (defs0) statRows = S.filterApplied ? filtered() : S.rows;
+  document.getElementById('stats').innerHTML = defs.map(d => {
+    let v = d.f(statRows);
+    if (d.money) v = fmtMoney(v);
+    return '<div class="card"><div class="k">' + esc(d.label) + '</div><div class="v">' + esc(v) + '</div></div>';
+  }).join('');
+}
+
+/* ---------------- 切表 & 载入 ---------------- */
+async function switchTable(name) {
+  S.cur = name; S.page = 1; S.kw = ''; S.sortKey = null; S.selected.clear();
+  S.filters = {}; S.filterApplied = false;
+  document.getElementById('kw').value = '';
+  const t = S.tables[name];
+  const hasFilter = !!filterDefs(name);
+  document.querySelector('.search').style.display = hasFilter ? 'none' : 'block';
+  renderFilterBar();
+  syncDateFieldByProgress();
+  await loadRows();
+  updateBulkBox();
+}
+async function loadRows() {
+  document.getElementById('table').innerHTML = '<tbody><tr><td class="loading">数据加载中…</td></tr></tbody>';
+  let d;
+  try { d = await api('/api/list?table=' + encodeURIComponent(S.cur)); }
+  catch (e) { toast(e.message, 'err'); return; }
+  if (!d.success) {
+    if (d.step === 'table') { await boot(); return; }
+    toast(d.message || '加载失败', 'err'); return;
+  }
+  S.rows = d.rows || [];
+  // 顶部标签计数：应收数据按后端返回的去重合同数（已在 /api/init 与切换表时通过 countOf 统一处理）；
+  // loadRows 这里不覆盖，避免用明细条数 S.rows.length 抹掉正确值；其余表用行数即可。
+  const st = S.status.find(s => s.name === S.cur);
+  if (st) {
+    if (S.cur === 'AR-Ledger') {
+      // 应收页按"去重合同数"展示
+      st.count = new Set((d.rows || []).map(x => String(x['合同编号'] || '')).filter(Boolean)).size;
+    } else {
+      st.count = S.rows.length;
+    }
+  }
+  renderTabs(); renderStats(); renderTable();
+}
+
+/* ---------------- 表格渲染 ---------------- */
+function filtered() {
+  let rows = S.rows;
+  const defs = filterDefs(S.cur);
+  if (defs) {
+    if (!S.filterApplied) return [];
+    rows = rows.filter(r => defs.every(f => passFilter(f, r)));
+  }
+  const kw = S.kw.trim().toLowerCase();
+  if (kw) rows = rows.filter(r => S.tables[S.cur].fields.some(f => val(r, f.name).toLowerCase().includes(kw)));
+  if (S.sortKey) {
+    const k = S.sortKey;
+    rows = rows.slice().sort((a, b) => {
+      const x = val(a, k), y = val(b, k);
+      const nx = parseFloat(x), ny = parseFloat(y);
+      let c;
+      if (!isNaN(nx) && !isNaN(ny)) c = nx - ny; else c = x.localeCompare(y, 'zh-CN');
+      return S.sortAsc ? c : -c;
+    });
+  }
+  return rows;
+}
+function cellText(f, v) {
+  if (v === '' && !f.auto) return '';
+  if (f.type === 'money') return fmtMoney(v);
+  if (f.type === 'percent') return fmtPercent(v);
+  return String(v);
+}
+function renderTable() {
+  const t = S.tables[S.cur];
+  const defs = filterDefs(S.cur);
+  const rows = filtered();
+  const totalPages = Math.max(1, Math.ceil(rows.length / S.size));
+  if (S.page > totalPages) S.page = totalPages;
+  const pageRows = rows.slice((S.page - 1) * S.size, (S.page - 1) * S.size + S.size);
+  const bulk = !!t.bulkStatus;
+  const stickyLeft = bulk ? 40 : 0;
+  // 合同页额外追加「数量」「期数」列（即使 listFields 未包含）
+  let cols;
+  if (S.cur === 'contract' && t.listFields) {
+    const base = t.fields.filter(f => t.listFields.includes(f.name));
+    const extraNames = ['数量', '期数'];
+    const extras = extraNames.map(n => t.fields.find(f => f.name === n)).filter(Boolean);
+    const existNames = new Set(base.map(f => f.name));
+    cols = base.concat(extras.filter(f => !existNames.has(f.name)));
+  } else {
+    cols = t.listFields ? t.fields.filter(f => t.listFields.includes(f.name)) : t.fields;
+  }
+
+  let head = '<thead><tr>';
+  if (bulk) head += '<th class="ctl left0" style="width:40px;cursor:default"><input type="checkbox" id="chkAll" style="width:auto"></th>';
+  cols.forEach((f, i) => {
+    const arrow = S.sortKey === f.name ? (S.sortAsc ? ' ▲' : ' ▼') : '';
+    const cls = i === 0 ? ' class="ctl left' + stickyLeft + '"' : '';
+    head += '<th' + cls + ' data-col="' + esc(f.name) + '"' + (i === 0 ? ' style="min-width:110px"' : '') + '>' + esc(f.label) + arrow + '</th>';
+  });
+  head += '<th class="ctl right" style="cursor:default;min-width:130px">操作</th></tr></thead>';
+
+  let body = '<tbody>';
+  if (!pageRows.length) {
+    let emptyMsg;
+    if (defs && !S.filterApplied) emptyMsg = '请设置筛选条件后点击「查询」，查询结果将在此显示';
+    else if (S.rows.length) emptyMsg = '没有匹配的记录';
+    else emptyMsg = '还没有数据，点「+ 新增」或「导入 CSV」开始吧';
+    body += '<tr><td class="empty" colspan="' + (cols.length + (bulk ? 2 : 1)) + '">' + emptyMsg + '</td></tr>';
+  } else {
+    pageRows.forEach(r => {
+      const key = r.__key;
+      body += '<tr>';
+      if (bulk) body += '<td class="ctl left0"><input type="checkbox" data-sel="' + esc(key) + '" style="width:auto"' + (S.selected.has(String(key)) ? ' checked' : '') + '></td>';
+      cols.forEach((f, i) => {
+        const v = val(r, f.name);
+        const cls = ['ellip'];
+        if (i === 0) cls.push('ctl', 'left' + stickyLeft);
+        if (f.type === 'money' || f.type === 'percent' || f.type === 'int') cls.push('num');
+        if (f.name === '合同状态') {
+          const tag = v === '记帐完毕' ? 'green' : (v === '未记帐' ? 'amber' : (v === '结清' ? 'blue' : 'gray'));
+          body += '<td class="' + cls.join(' ') + '" title="' + esc(v) + '"><span class="tag ' + tag + '">' + esc(v || '—') + '</span></td>';
+        } else if (S.cur === 'contract' && f.name === '编号') {
+          const link = v === '' ? '<span style="color:#d1d5db">—</span>' : '<a href="javascript:void(0)" class="link" data-detail="' + esc(key) + '">' + esc(v) + '</a>';
+          body += '<td class="' + cls.join(' ') + '" title="' + esc(v) + '">' + link + '</td>';
+        } else {
+          const txt = v === '' ? '<span style="color:#d1d5db">—</span>' : esc(cellText(f, v));
+          body += '<td class="' + cls.join(' ') + '" title="' + esc(v) + '" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">' + txt + '</td>';
+        }
+      });
+      const nm = val(r, t.pk || '序号') || val(r, '编号') || '';
+      body += '<td class="ctl right"><button data-edit="' + esc(key) + '">编辑</button> <button class="danger" data-del="' + esc(key) + '" data-name="' + esc(nm) + '">删除</button></td></tr>';
+    });
+  }
+  body += '</tbody>';
+  document.getElementById('table').innerHTML = head + body;
+
+  document.querySelectorAll('#table th[data-col]').forEach(th => th.onclick = () => {
+    const col = th.getAttribute('data-col');
+    if (S.sortKey === col) S.sortAsc = !S.sortAsc; else { S.sortKey = col; S.sortAsc = true; }
+    renderTable();
+  });
+  document.querySelectorAll('#table [data-detail]').forEach(a => a.onclick = () => openDetail(a.getAttribute('data-detail')));
+  document.querySelectorAll('#table [data-edit]').forEach(b => b.onclick = () => openForm(findRow(b.getAttribute('data-edit'))));
+  document.querySelectorAll('#table [data-del]').forEach(b => b.onclick = () => delRow(b.getAttribute('data-del'), b.getAttribute('data-name')));
+  document.querySelectorAll('#table [data-sel]').forEach(cb => cb.onchange = () => {
+    const k = String(cb.getAttribute('data-sel'));
+    if (cb.checked) S.selected.add(k); else S.selected.delete(k);
+    updateBulkBox();
+  });
+  const all = document.getElementById('chkAll');
+  if (all) all.onchange = () => {
+    pageRows.forEach(r => { const k = String(r.__key); if (all.checked) S.selected.add(k); else S.selected.delete(k); });
+    renderTable(); updateBulkBox();
+  };
+
+  let pageInfo;
+  if (defs && !S.filterApplied) pageInfo = '共 ' + S.rows.length + ' 条（请点击「查询」查看）';
+  else pageInfo = '共 ' + rows.length + ' 条记录' + (S.kw ? '（已筛选）' : '') + (defs ? '（筛选结果）' : '') +
+    '，第 ' + S.page + ' / ' + totalPages + ' 页' + (bulk && S.selected.size ? '，已勾选 ' + S.selected.size + ' 条' : '');
+  document.getElementById('pageInfo').textContent = pageInfo;
+  document.getElementById('prevPage').disabled = S.page <= 1;
+  document.getElementById('nextPage').disabled = S.page >= totalPages;
+  updateBulkBox();
+}
+function updateBulkBox() {
+  const box = document.getElementById('bulkBox');
+  if (!box) return;
+  const isContract = S.cur === 'contract';
+  box.style.display = isContract ? 'flex' : 'none';
+  if (!isContract) return;
+  const dis = S.selected.size === 0;
+  const b1 = document.getElementById('btnStatusApply');
+  const b2 = document.getElementById('btnDateApply');
+  if (b1) { b1.disabled = dis; b1.textContent = S.selected.size ? '确认变更（' + S.selected.size + '）' : '确认变更'; }
+  if (b2) { b2.disabled = dis; b2.textContent = S.selected.size ? '确认填写（' + S.selected.size + '）' : '确认填写'; }
+}
+function findRow(key) { return S.rows.find(r => String(r.__key) === String(key)) || null; }
+
+/* ---------------- 表单 ---------------- */
+async function openForm(row) {
+  const t = S.tables[S.cur];
+  S.editKey = row ? row.__key : null;
+  S.sublease = false;
+  document.getElementById('dlgTitle').textContent = (row ? '编辑' : '新增') + t.label;
+  document.getElementById('dlgSave').textContent = '保存';
+
+  let refs = { options: {}, autofill: {} };
+  if (t.fields.some(f => f.ref || f.autofill)) {
+    try { refs = await api('/api/refs?table=' + encodeURIComponent(S.cur)); } catch (e) { /* 忽略 */ }
+  }
+  S.refs = refs;
+
+  let html = '';
+  if (t.formNote) html += '<div class="note">' + esc(t.formNote) + '</div>';
+  if (t.toggle) html += '<label class="togglebox"><input type="checkbox" id="tglToggle"><span>' + esc(t.toggle.label) + '</span></label>';
+
+  t.fields.forEach(f => {
+    const v = row ? val(row, f.name) : (f.default || '');
+    html += '<div class="field' + (f.type === 'textarea' ? ' wide' : '') + '"><label for="fld_' + esc(f.name) + '">' + esc(f.label);
+    if (f.required) html += ' <span class="req">*</span>';
+    if (f.requiredWhen === 'sublease') html += ' <span class="req" data-cond="sublease" style="display:none">*</span>';
+    html += '</label>' + control(f, v, refs);
+    if (f.auto) html += '<div class="hint">' + esc(f.hint || '自动生成，无需填写') + '</div>';
+    else if (f.hint) html += '<div class="hint">' + esc(f.hint) + '</div>';
+    html += '</div>';
+  });
+  document.getElementById('formGrid').innerHTML = html;
+  document.getElementById('dlgFootLeft').textContent = '带 * 的为必填项';
+
+  const byField = {};
+  document.querySelectorAll('#formGrid [data-field]').forEach(el => byField[el.getAttribute('data-field')] = el);
+
+  t.fields.forEach(f => {
+    const el = byField[f.name];
+    if (!el) return;
+    if (f.disabledWhen) {
+      const ctl = byField[f.disabledWhen.field];
+      if (ctl) {
+        const applyLock = () => {
+          el.disabled = ctl.value === f.disabledWhen.value;
+          if (el.disabled) el.value = '';
+          const req = document.querySelector('#formGrid label[for="fld_' + f.name + '"] .req');
+          if (req) req.style.display = el.disabled ? 'none' : '';
+        };
+        applyLock();
+        ctl.addEventListener('change', applyLock);
+      }
+    }
+    if (f.autofill) {
+      const ctl = byField[f.name];
+      const tgt = byField[f.autofill.target];
+      if (ctl && tgt) ctl.addEventListener('change', () => {
+        const map = (refs.autofill[f.name] || {}).map || {};
+        tgt.value = map[ctl.value] || tgt.value;
+      });
+    }
+  });
+
+  // 售后回租 → 清空并禁用「卖方简称」
+  if (S.cur === 'contract') {
+    const typeCtl = byField['合同类型'];
+    const sellerCtl = byField['卖方简称'];
+    if (typeCtl && sellerCtl) {
+      const applySellerLock = () => {
+        const isBack = typeCtl.value === '售后回租';
+        sellerCtl.disabled = isBack;
+        if (isBack) sellerCtl.value = '';
+      };
+      applySellerLock();
+      typeCtl.addEventListener('change', applySellerLock);
+    }
+  }
+
+  const toggle = document.getElementById('tglToggle');
+  if (toggle) toggle.onchange = () => {
+    S.sublease = toggle.checked;
+    document.querySelectorAll('#formGrid [data-cond="sublease"]').forEach(s => s.style.display = toggle.checked ? 'inline' : 'none');
+  };
+
+  document.getElementById('mask').classList.add('show');
+}
+function control(f, v, refs) {
+  const id = 'fld_' + f.name;
+  const dis = f.auto ? ' disabled' : '';
+  const attr = ' id="' + esc(id) + '" data-field="' + esc(f.name) + '"' + dis;
+  if (f.type === 'select') {
+    let opts = f.options ? f.options.slice() : [];
+    if (f.ref) opts = ((refs.options || {})[f.ref.table + '.' + f.ref.field]) || [];
+    let h = '<select' + attr + '><option value=""></option>';
+    if (v && !opts.includes(v)) h += '<option selected>' + esc(v) + '</option>';
+    opts.forEach(o => { h += '<option' + (String(o) === String(v) ? ' selected' : '') + '>' + esc(o) + '</option>'; });
+    return h + '</select>';
+  }
+  if (f.type === 'textarea') return '<textarea rows="3"' + attr + '>' + esc(v) + '</textarea>';
+  if (f.type === 'date') return '<input type="date"' + attr + ' value="' + esc(toDateInput(v)) + '">';
+  if (f.type === 'int') return '<input type="number" step="1"' + attr + ' value="' + esc(v) + '">';
+  return '<input type="text"' + attr + ' value="' + esc(v) + '">';
+}
+function closeForm() { document.getElementById('mask').classList.remove('show'); S.editKey = null; }
+
+async function submitForm() {
+  const t = S.tables[S.cur];
+  const data = {};
+  const els = {};
+  const errs = [];
+  document.querySelectorAll('#formGrid [data-field]').forEach(el => {
+    const name = el.getAttribute('data-field');
+    els[name] = el;
+    if (el.disabled) return;
+    const f = t.fields.find(x => x.name === name);
+    let v = el.value;
+    if (f && f.type === 'date') v = fromDateInput(v);
+    data[name] = v;
+  });
+  t.fields.forEach(f => {
+    if (f.auto) return;
+    const el = els[f.name];
+    if (el && el.disabled) return;
+    let req = !!f.required;
+    if (f.requiredWhen === 'sublease') req = S.sublease;
+    if (f.disabledWhen && String(data[f.disabledWhen.field]) === f.disabledWhen.value) req = false;
+    if (req && String(data[f.name] === undefined ? '' : data[f.name]).trim() === '') errs.push(f.label);
+  });
+  if (errs.length) { toast('以下必填项未填写：' + errs.join('、'), 'err'); return; }
+
+  const btn = document.getElementById('dlgSave');
+  btn.disabled = true; btn.textContent = '保存中…';
+  try {
+    const d = await api('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: S.cur, key: S.editKey, sublease: S.sublease, data }) });
+    if (d.success) { toast(d.message || '保存成功', 'ok'); closeForm(); await loadRows(); }
+    else toast(d.message || '保存失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = '保存'; }
+}
+
+async function delRow(key, name) {
+  const t = S.tables[S.cur];
+  if (!confirm('确定删除这条「' + t.label + '」记录吗？\n' + (name ? '标识：' + name : '') + '\n删除后无法恢复。')) return;
+  try {
+    const d = await api('/api/delete?table=' + encodeURIComponent(S.cur) + '&key=' + encodeURIComponent(key), { method: 'POST' });
+    if (d.success) { toast(d.message, 'ok'); await loadRows(); } else toast(d.message || '删除失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------------- 记账 / 取消记账 ---------------- */
+async function statusApply() {
+  if (!S.selected.size) { toast('请先勾选要处理的合同', 'err'); return; }
+  const status = document.getElementById('selStatus').value;
+  if (status === '彻底删除') {
+    if (!confirm('⚠️ 即将【彻底删除】勾选的 ' + S.selected.size + ' 条合同：\n会同时物理删除 contract、AR-Ledger、data 中对应编号的记录，删除后不可恢复！\n\n确定继续吗？')) return;
+    const typed = prompt('此操作不可恢复。请输入「彻底删除」四个字以确认：');
+    if (typed === null) return;
+    if (String(typed).trim() !== '彻底删除') { toast('确认文字不正确，已取消删除', 'err'); return; }
+  } else if (!confirm('将勾选的 ' + S.selected.size + ' 条合同状态变更为「' + status + '」？\n同时会把应收数据（AR-Ledger）中合同编号相同的记录一并更新。')) return;
+  const btn = document.getElementById('btnStatusApply');
+  btn.disabled = true;
+  try {
+    const d = await api('/api/contract/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys: Array.from(S.selected), status }) });
+    if (d.success) { toast(d.message, 'ok'); S.selected.clear(); await refreshCounts(); await loadRows(); }
+    else toast(d.message || '操作失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { updateBulkBox(); }
+}
+async function dateApply() {
+  if (!S.selected.size) { toast('请先勾选要填写日期的合同', 'err'); return; }
+  const field = document.getElementById('selDateField').value;
+  const date = document.getElementById('inpBatchDate').value;
+  if (!date) { toast('请先选择要填写的日期', 'err'); return; }
+  let extra = '';
+  if (field === '结清日') extra = '\n结清日确认后，合同状态会同步变更为「结清」。';
+  if (!confirm('把勾选的 ' + S.selected.size + ' 条合同的「' + field + '」填写为 ' + date + '？' + extra)) return;
+  const btn = document.getElementById('btnDateApply');
+  btn.disabled = true;
+  try {
+    const d = await api('/api/contract/date', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys: Array.from(S.selected), field, date }) });
+    if (d.success) { toast(d.message, 'ok'); S.selected.clear(); await refreshCounts(); await loadRows(); }
+    else toast(d.message || '操作失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { updateBulkBox(); }
+}
+
+/* ---------------- 合同详情弹窗 ---------------- */
+function closeDetail() { document.getElementById('detailMask').classList.remove('show'); }
+/* 担保人兜底取数：后端详情若未返回担保人明细（例如后端尚未更新），
+   则按合同的「担保人代码1..5」自行到担保人表取出，保证详情能展示担保人 */
+let __guarantorRowsCache = null;
+async function loadGuarantorRows() {
+  if (__guarantorRowsCache) return __guarantorRowsCache;
+  try {
+    const r = await api('/api/list?table=guarantor');
+    __guarantorRowsCache = (r && r.rows) ? r.rows : [];
+  } catch (e) { __guarantorRowsCache = []; }
+  return __guarantorRowsCache;
+}
+async function fallbackGuarantors(c) {
+  const codes = [];
+  for (let i = 1; i <= 5; i++) {
+    const v = String((c || {})['担保人代码' + i] || '').trim();
+    if (v && codes.indexOf(v) < 0) codes.push(v);
+  }
+  if (!codes.length) return [];
+  const rows = await loadGuarantorRows();
+  const out = [];
+  codes.forEach(code => {
+    const g = rows.find(x => String(x['担保人代码'] || '').trim() === code);
+    if (g) out.push(g);
+  });
+  return out;
+}
+async function openDetail(key) {
+  const body = document.getElementById('detailBody');
+  body.innerHTML = '<div class="loading">加载中…</div>';
+  document.getElementById('detailMask').classList.add('show');
+  let d;
+  try { d = await api('/api/contract/detail?key=' + encodeURIComponent(key)); }
+  catch (e) { body.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>'; return; }
+  if (!d.success) { body.innerHTML = '<div class="empty">' + esc(d.message || '加载失败') + '</div>'; return; }
+  if (!Array.isArray(d.guarantors) || !d.guarantors.length) {
+    try { const fb = await fallbackGuarantors(d.contract); if (fb.length) d.guarantors = fb; } catch (e) { /* 忽略 */ }
+  }
+  try { renderDetail(d); }
+  catch (e) { body.innerHTML = '<div class="empty">详情渲染出错：' + esc(e.message) + '</div>'; }
+}
+function pickFields(t, names) { return t.fields.filter(f => names.includes(f.name)); }
+function detailFieldList(fields, row) {
+  if (!row) return '<div style="color:#9ca3af">无</div>';
+  return '<div class="dgrid">' + fields.map(f => {
+    let v = row ? row[f.name] : '';
+    v = (v === null || v === undefined) ? '' : String(v);
+    const txt = v === '' ? '<span style="color:#d1d5db">—</span>' : esc(f.type === 'money' ? fmtMoney(v) : (f.type === 'percent' ? fmtPercent(v) : v));
+    return '<div class="ditem"><span class="dk">' + esc(f.label) + '</span><span class="dv">' + txt + '</span></div>';
+  }).join('') + '</div>';
+}
+// 设备信息专用：产品编号含「组合-」时，在设备信息末追加一行「组合编号」（内容取自批量组编号表的产品编号列）
+function detailDeviceList(fields, row, combo) {
+  if (!row) return '<div style="color:#9ca3af">无</div>';
+  let html = '<div class="dgrid">';
+  fields.forEach(f => {
+    let v = row ? row[f.name] : '';
+    v = (v === null || v === undefined) ? '' : String(v);
+    const txt = v === '' ? '<span style="color:#d1d5db">—</span>' : esc(f.type === 'money' ? fmtMoney(v) : (f.type === 'percent' ? fmtPercent(v) : v));
+    html += '<div class="ditem"><span class="dk">' + esc(f.label) + '</span><span class="dv">' + txt + '</span></div>';
+  });
+  // 在设备信息末插入「组合编号」行（跨整行）
+  if (combo) {
+    html += '<div class="ditem" style="grid-column:1/-1"><span class="dk">组合编号</span><span class="dv">' + esc(combo) + '</span></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+/* ---- 合同详情弹窗所需的表结构 ---- */
+/* 优先使用页面初始化已取得的完整结构 S.tables（一般包含全部数据表），
+   其次使用详情接口随附的 d.tables，最后回退到内置定义；
+   任一来源缺失都不会中断详情渲染（例如后端未同步时，详情接口可能不含担保人表定义）。 */
+const DETAIL_DEF = {"contract":{"fields":[{"name":"合同状态","label":"合同状态","type":"select","options":["未记帐","记帐完毕","结清","删除","彻底删除"],"default":"未记帐"},{"name":"合同类型","label":"合同类型","type":"select","options":["新机租赁","售后回租"]},{"name":"编号","label":"编号","type":"text","required":true,"hint":"合同业务编号，与应收数据关联的 key"},{"name":"合同制作人","label":"合同制作人","type":"text"},{"name":"合同制作日","label":"合同制作日","type":"date"},{"name":"产品名称","label":"产品名称","type":"select","ref":{"table":"manufacturer","field":"产品名称"}},{"name":"产品编号","label":"产品编号","type":"text"},{"name":"型号","label":"型号","type":"select","ref":{"table":"manufacturer","field":"型号"}},{"name":"附属品","label":"附属品","type":"text"},{"name":"数量","label":"数量","type":"int"},{"name":"交付地","label":"交付地","type":"text"},{"name":"租赁开始日","label":"租赁开始日","type":"date"},{"name":"合同号","label":"合同号","type":"text"},{"name":"合同金额","label":"合同金额","type":"money"},{"name":"设备金额","label":"设备金额","type":"money"},{"name":"利率","label":"利率","type":"percent","hint":"可填 3.75 或 0.0375，均按 3.75% 处理"},{"name":"租赁利息","label":"租赁利息","type":"money"},{"name":"期数","label":"期数","type":"int"},{"name":"首付金额","label":"首付金额","type":"money"},{"name":"保证金","label":"保证金","type":"money"},{"name":"管理费","label":"管理费","type":"money"},{"name":"留购金","label":"留购金","type":"money"},{"name":"保证协议编号","label":"保证协议编号","type":"text"},{"name":"买卖/转卖合同编号","label":"买卖/转卖合同编号","type":"text"},{"name":"均等否","label":"均等否","type":"select","options":["是","否"]},{"name":"第三方担保否","label":"第三方担保否","type":"select","options":["有","无"]},{"name":"企业担保数","label":"企业担保数","type":"int"},{"name":"个人担保数","label":"个人担保数","type":"int"},{"name":"验收日","label":"验收日","type":"date","disabledWhen":{"field":"合同类型","value":"售后回租"},"hint":"售后回租合同不填写（自动锁定）"},{"name":"放款日","label":"放款日","type":"date"},{"name":"结清日","label":"结清日","type":"date"}]},"customer":{"fields":[{"name":"客户代码","label":"客户代码","type":"text","auto":true,"hint":"自动生成：CD+5位序号"},{"name":"序号","label":"序号","type":"int","auto":true,"hint":"自动生成，新增时自动加 1"},{"name":"性质","label":"性质","type":"select","options":["企业","个人"],"default":"企业","required":true},{"name":"承租人","label":"承租人（客户名称）","type":"text","required":true},{"name":"承租人证件号","label":"承租人证件号","type":"text","required":true,"unique":true,"hint":"统一社会信用代码/身份证号，按文本录入"},{"name":"承租人地址","label":"承租人地址","type":"text","required":true},{"name":"承租人邮编","label":"承租人邮编","type":"text","optional":true},{"name":"承租人电话","label":"承租人电话","type":"text","required":true},{"name":"法人姓名","label":"法人姓名","type":"text","required":true,"disabledWhen":{"field":"性质","value":"个人"},"hint":"性质为“个人”时无需填写（自动锁定）"},{"name":"法人证件号","label":"法人证件号","type":"text","required":true,"disabledWhen":{"field":"性质","value":"个人"},"hint":"性质为“个人”时无需填写（自动锁定）；身份证号请按文本录入，避免精度丢失"},{"name":"法人电话","label":"法人电话","type":"text","required":true,"disabledWhen":{"field":"性质","value":"个人"},"hint":"性质为“个人”时无需填写（自动锁定）"},{"name":"联络人姓名","label":"联络人姓名","type":"text","required":true},{"name":"联络人电话","label":"联络人电话","type":"text","required":true},{"name":"联络人职位","label":"联络人职位","type":"text","requiredWhen":"sublease"},{"name":"付款负责人","label":"付款负责人","type":"text","requiredWhen":"sublease"}]},"seller":{"fields":[{"name":"卖方简称","label":"卖方简称","type":"text","required":true,"unique":true,"hint":"全库唯一，用于区分买卖合同模板"},{"name":"卖方名称","label":"卖方名称","type":"text","required":true},{"name":"卖方地址","label":"卖方地址","type":"text","required":true}]},"guarantor":{"fields":[{"name":"担保人代码","label":"担保人代码","type":"text","auto":true,"hint":"自动生成：DB+5位序号"},{"name":"序号","label":"序号","type":"int","auto":true,"hint":"自动生成，新增时自动加 1"},{"name":"担保人性质","label":"担保人性质","type":"select","options":["企业","个人"],"default":"企业","required":true},{"name":"担保人/公司名","label":"担保人/公司名","type":"text","required":true},{"name":"担保人证件号/统一代码","label":"担保人证件号/统一代码","type":"text","required":true,"unique":true},{"name":"担保人/公司联系地址","label":"担保人/公司联系地址","type":"text","required":true},{"name":"担保人联系电话","label":"担保人联系电话","type":"text","required":true},{"name":"担保法人姓名","label":"担保法人姓名","type":"text","required":true,"disabledWhen":{"field":"担保人性质","value":"个人"},"hint":"担保人性质为“个人”时无需填写（自动锁定）"},{"name":"担保联络人姓名","label":"担保联络人姓名","type":"text","required":true},{"name":"担保联络人电话","label":"担保联络人电话","type":"text","required":true}]},"AR-Ledger":{"fields":[{"name":"款项类别","label":"款项类别","type":"select","options":["管理费","首付款","租金","留购金","保证金"]},{"name":"期数","label":"期数","type":"int"},{"name":"应付日期","label":"应付日期","type":"date"},{"name":"合同应收金额","label":"合同应收金额","type":"money"},{"name":"应收本金金额","label":"应收本金金额","type":"money"},{"name":"应收利息金额","label":"应收利息金额","type":"money"}]}};
+function detailTableDef(d, name){
+  const ok = o => (o && o[name] && Array.isArray(o[name].fields)) ? o[name] : null;
+  return ok(d && d.tables) || ok(S && S.tables) || DETAIL_DEF[name] || { fields: [] };
+}
+
+function renderDetail(d) {
+  const ct = detailTableDef(d,'contract'), cu = detailTableDef(d,'customer'), se = detailTableDef(d,'seller'), gu = detailTableDef(d,'guarantor'), ar = detailTableDef(d,'AR-Ledger');
+  const c = d.contract || {};
+  document.getElementById('detailTitle').textContent = '合同详情：' + (c['编号'] || '');
+
+  let html = '';
+
+  // 1. 合同制作信息（最上方）
+  const makeFields = pickFields(ct, ['合同状态', '合同类型', '合同制作人', '合同制作日', '编号']);
+  html += '<div class="dsec"><h4>合同制作信息</h4>' + detailFieldList(makeFields, c) + '</div>';
+
+  // 2. 承租人信息（含第三方担保否、企业担保数、个人担保数，这三个字段从合同移到客户模块展示）
+  const custExtra = ['第三方担保否', '企业担保数', '个人担保数'];
+  const custAllFields = cu.fields.concat(custExtra.map(n => ct.fields.find(f => f.name === n)).filter(Boolean));
+  const custData = Object.assign({}, d.customer || {});
+  custExtra.forEach(n => { custData[n] = c[n]; });
+  html += '<div class="dsec"><h4>承租人信息</h4>' + detailFieldList(custAllFields, custData) + '</div>';
+
+  // 3. 担保人信息（如有，逐一展示）
+  const guarantors = d.guarantors || [];
+  if (guarantors.length) {
+    html += '<div class="dsec"><h4>担保人信息（共 ' + guarantors.length + ' 位）</h4>';
+    guarantors.forEach((g, idx) => {
+      html += '<div style="margin-bottom:10px"><div style="font-weight:600;color:#374151;margin-bottom:4px;font-size:13px">第 ' + (idx+1) + ' 位担保人</div>';
+      html += detailFieldList(pickFields(gu, gu.fields.map(f => f.name)), g);
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  // 4. 卖方信息（保证协议编号移到这里；售后回租显示无）
+  html += '<div class="dsec"><h4>卖方信息</h4>';
+  if (c['合同类型'] === '售后回租' || !c['卖方简称']) {
+    html += '<div style="color:#9ca3af">售后回租合同无卖方信息</div>';
+  } else {
+    const gField = ct.fields.find(f => f.name === '保证协议编号');
+    const sellerAllFields = se.fields.concat(gField ? [gField] : []);
+    const sellerData = Object.assign({}, d.seller || {});
+    sellerData['保证协议编号'] = c['保证协议编号'];
+    html += detailFieldList(sellerAllFields, sellerData);
+  }
+  html += '</div>';
+
+  // 5. 设备信息（买卖/转卖合同编号移到这里；产品编号含「组合-」时补一行「组合编号」）
+  const devFieldNames = ['产品名称', '产品编号', '型号', '附属品', '数量', '交付地', '买卖/转卖合同编号'];
+  const devFields = devFieldNames.map(n => ct.fields.find(f => f.name === n)).filter(Boolean);
+  html += '<div class="dsec"><h4>设备信息</h4>' + detailDeviceList(devFields, c, d.combo) + '</div>';
+
+  // 6. 合同信息（按指定5行顺序，不含已移走的字段：客户代码、承租人、卖方简称、担保人代码1-5、保证协议编号、买卖/转卖合同编号、第三方担保否、企业担保数、个人担保数、验收日放款日结清日）
+  const contractInfoOrder = [
+    ['合同号', '租赁开始日'],
+    ['合同金额', '设备金额', '租赁利息'],
+    ['首付金额', '利率', '期数'],
+    ['留购金', '管理费', '保证金'],
+    ['均等否']
+  ];
+  html += '<div class="dsec"><h4>合同信息</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 16px">';
+  contractInfoOrder.forEach(row => {
+    row.forEach(fname => {
+      const f = ct.fields.find(x => x.name === fname);
+      if (!f) return;
+      let v = c[fname];
+      v = (v === null || v === undefined) ? '' : String(v);
+      const txt = v === '' ? '<span style="color:#d1d5db">—</span>' : esc(f.type === 'money' ? fmtMoney(v) : (f.type === 'percent' ? fmtPercent(v) : v));
+      html += '<div class="ditem"><span class="dk">' + esc(f.label) + '</span><span class="dv">' + txt + '</span></div>';
+    });
+  });
+  html += '</div></div>';
+
+  // 7. 支付计划表（原租金支付计划表，字段精简）
+  const payFieldNames = ['款项类别','期数','应付日期','合同应收金额','应收本金金额','应收利息金额'];
+  const payFields = payFieldNames.map(n => ar.fields.find(f => f.name === n)).filter(Boolean);
+  html += '<div class="dsec"><h4>支付计划表</h4>' + detailPayTable(payFields, d.ar) + '</div>';
+
+  // 8. 验收日/放款日/结清日（放在末尾）
+  const tailFieldNames = ['验收日', '放款日', '结清日'];
+  const tailFields = tailFieldNames.map(n => ct.fields.find(f => f.name === n)).filter(Boolean);
+  html += '<div class="dsec"><h4>进度日期</h4>' + detailFieldList(tailFields, c) + '</div>';
+
+  document.getElementById('detailBody').innerHTML = html;
+}
+function detailPayTable(fields, rows) {
+  if (!rows || !rows.length) return '<div style="color:#9ca3af">无支付计划</div>';
+  let h = '<div class="scroll" style="max-height:360px"><table class="detailtable"><thead><tr>' +
+    fields.map(f => '<th>' + esc(f.label) + '</th>').join('') + '</tr></thead><tbody>';
+  rows.forEach(r => {
+    h += '<tr>' + fields.map(f => {
+      const v = val(r, f.name);
+      const txt = v === '' ? '<span style="color:#d1d5db">—</span>' : esc(cellText(f, v));
+      return '<td>' + txt + '</td>';
+    }).join('') + '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+/* ---------------- 导入模板下载 ---------------- */
+var TPL_EXCLUDE = {
+  customer: ['客户代码', '序号'],
+  guarantor: ['担保人代码', '序号'],
+  product: ['批量组编号'],
+  'AR-Ledger': ['合同状态', '负责人', '承租人', '合同类型', '租赁开始日']
+};
+function downloadTemplate() {
+  const t = S.tables[S.cur];
+  const ex = TPL_EXCLUDE[S.cur] || [];
+  const cols = t.fields.filter(f => !f.auto && !ex.includes(f.name)).map(f => f.name);
+  const lines = [cols.map(csvCell).join(',')];
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = t.label + '导入模板.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  const hasDate = t.fields.some(f => f.type === 'date');
+  toast('已下载「' + t.label + '」导入模板' + (hasDate ? '：日期列请按 2026-09-15 填写，导入会自动识别' : ''), 'ok');
+}
+async function refreshCounts() {
+  try {
+    const d = await api('/api/bootstrap');
+    if (d.success) { S.status = d.status; renderTabs(); }
+  } catch (e) { /* 忽略 */ }
+}
+
+/* ---------------- 导入导出 ---------------- */
+/* 日期统一输出 yyyy-mm-dd（ISO），Excel 打开即识别为日期，无需手动设置单元格格式 */
+function toIsoDate(v) {
+  if (v === null || v === undefined) return '';
+  const t = String(v).trim();
+  if (!t) return '';
+  const m = t.replace(/[.\-]/g, '/').replace(/[年月]/g, '/').replace(/日/g, '').match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  if (m) return m[1] + '-' + String(+m[2]).padStart(2, '0') + '-' + String(+m[3]).padStart(2, '0');
+  return t;
+}
+function csvCell(v) {
+  const s = v === null || v === undefined ? '' : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCsv() {
+  const t = S.tables[S.cur];
+  const defs = filterDefs(S.cur);
+  if (defs && !S.filterApplied) { toast('请先点击「查询」，导出内容与筛选结果一致', 'err'); return; }
+  const rows = filtered();
+  const names = t.fields.map(f => f.name);
+  const dateNames = {}; t.fields.forEach(f => { if (f.type === 'date') dateNames[f.name] = 1; });
+  const lines = [names.map(csvCell).join(',')];
+  rows.forEach(r => lines.push(names.map(n => csvCell(dateNames[n] ? toIsoDate(r[n]) : r[n])).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = t.label + '.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('已导出「' + t.label + '」' + rows.length + ' 条' + (defs ? '（筛选结果）' : ''), 'ok');
+}
+function parseCsv(text) {
+  text = text.replace(/^\ufeff/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+async function importCsv(file) {
+  const t = S.tables[S.cur];
+  const grid = parseCsv(await file.text());
+  if (grid.length < 2) { toast('CSV 至少要有表头和一行数据', 'err'); return; }
+  const header = grid[0].map(h => h.trim());
+  const valid = t.fields.map(f => f.name);
+  const unknown = header.filter(h => h && !valid.includes(h));
+  if (unknown.length && !confirm('有 ' + unknown.length + ' 个表头不属于「' + t.label + '」的字段：\n' + unknown.join('、') + '\n这些列会被忽略，继续导入吗？')) return;
+  let rows = grid.slice(1).map(line => {
+    const o = {};
+    header.forEach((h, i) => { if (h) o[h] = line[i] === undefined ? '' : line[i]; });
+    return o;
+  });
+  // AR-Ledger 导入时：未提供的字段从 contract 中按合同编号自动补全（承租人/合同类型/租赁开始日/负责人/合同状态）
+  if (S.cur === 'AR-Ledger') {
+    try {
+      const cRes = await api('/api/list?table=contract');
+      if (cRes.success) {
+        const cMap = {};
+        (cRes.rows || []).forEach(r => {
+          const no = String(r['编号'] || '').trim();
+          if (no) cMap[no] = r;
+        });
+        let matched = 0;
+        rows.forEach(r => {
+          const cno = String(r['合同编号'] || '').trim();
+          const c = cMap[cno];
+          if (c) {
+            if (!r['承租人']) r['承租人'] = c['承租人'] || '';
+            if (!r['合同类型']) r['合同类型'] = c['合同类型'] || '';
+            if (!r['租赁开始日']) r['租赁开始日'] = c['租赁开始日'] || '';
+            if (!r['负责人']) r['负责人'] = c['合同制作人'] || '';
+            if (!r['合同状态']) r['合同状态'] = c['合同状态'] || '未记帐';
+            matched++;
+          }
+        });
+        console.log('AR导入：从合同表自动匹配 ' + matched + '/' + rows.length + ' 行的辅助字段');
+      }
+    } catch (e) {
+      console.warn('读取合同表失败，自动补全跳过：', e);
+    }
+  }
+  const btn = document.getElementById('btnImport');
+  btn.disabled = true; btn.textContent = '导入中…';
+  try {
+    const d = await api('/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ table: S.cur, rows }) });
+    if (d.success) {
+      toast(d.message, d.failed ? 'info' : 'ok');
+      if (d.errors && d.errors.length) console.warn('导入错误明细：', d.errors);
+      await refreshCounts(); await loadRows();
+    } else toast(d.message || '导入失败', 'err');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = '导入 CSV'; }
+}
+
+/* ---------------- 清空当前模块数据 ---------------- */
+async function clearTable() {
+  const t = S.tables[S.cur];
+  const count = S.rows.length;
+  if (!count) { toast('当前模块没有数据可清空', 'info'); return; }
+  const first = !confirm('⚠️  警告：此操作将清空【' + t.label + '】模块下的全部 ' + count + ' 条记录，且无法恢复！\n\n是否继续？');
+  if (first) return;
+  const typed = prompt('请输入模块名「' + t.label + '」以确认清空（区分大小写）：');
+  if (typed !== t.label) { toast('名称不一致，已取消清空', 'info'); return; }
+  const btn = document.getElementById('btnClear');
+  btn.disabled = true; btn.textContent = '清空中…';
+  let ok = 0, fail = 0;
+  const keys = S.rows.map(r => r.__key);
+  try {
+    // 并发删除以加快速度，每批50条
+    const batchSize = 50;
+    for (let i = 0; i < keys.length; i += batchSize) {
+      const batch = keys.slice(i, i + batchSize);
+      const results = await Promise.all(batch.map(k =>
+        api('/api/delete?table=' + encodeURIComponent(S.cur) + '&key=' + encodeURIComponent(k), { method: 'POST' })
+          .then(d => d.success)
+          .catch(() => false)
+      ));
+      ok += results.filter(Boolean).length;
+      fail += results.filter(x => !x).length;
+      btn.textContent = '清空中… ' + Math.min(i + batchSize, keys.length) + '/' + keys.length;
+    }
+    toast('已清空「' + t.label + '」：成功 ' + ok + ' 条' + (fail ? '，失败 ' + fail + ' 条' : ''), fail ? 'info' : 'ok');
+    await refreshCounts(); await loadRows();
+  } catch (e) { toast('清空过程出错：' + e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = '🗑 清空数据'; }
+}
+
+/* ---------------- 事件绑定 ---------------- */
+document.getElementById('btnAdd').onclick = () => openForm(null);
+document.getElementById('dlgClose').onclick = closeForm;
+document.getElementById('dlgCancel').onclick = closeForm;
+document.getElementById('dlgSave').onclick = submitForm;
+document.getElementById('mask').onclick = e => { if (e.target.id === 'mask') closeForm(); };
+document.getElementById('btnStatusApply').onclick = statusApply;
+document.getElementById('btnDateApply').onclick = dateApply;
+document.getElementById('btnTpl').onclick = downloadTemplate;
+document.getElementById('detailClose').onclick = closeDetail;
+document.getElementById('detailBtnClose').onclick = closeDetail;
+document.getElementById('detailMask').onclick = e => { if (e.target.id === 'detailMask') closeDetail(); };
+document.getElementById('btnExport').onclick = exportCsv;
+document.getElementById('btnImport').onclick = () => document.getElementById('fileInput').click();
+document.getElementById('fileInput').onchange = e => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ''; };
+document.getElementById('btnInitTop').onclick = doInit;
+document.getElementById('btnClear').onclick = clearTable;
+document.getElementById('kw').oninput = e => { S.kw = e.target.value; S.page = 1; renderTable(); };
+document.getElementById('pageSize').onchange = e => { S.size = parseInt(e.target.value, 10); S.page = 1; renderTable(); };
+document.getElementById('prevPage').onclick = () => { if (S.page > 1) { S.page--; renderTable(); } };
+document.getElementById('nextPage').onclick = () => { S.page++; renderTable(); };
+
+boot();
+</script>
+</body>
+</html>
